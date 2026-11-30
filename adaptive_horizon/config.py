@@ -53,12 +53,12 @@ FSLE_KNEE_FRACTION = _config["error-truncation"]["fsle_knee_fraction"]
 FSLE_FALLBACK_TOLERANCE = _config["error-truncation"]["fsle_fallback_tolerance"]
 TRUNCATION_FSLE = None
 
-CV_TOLERANCE = _config["cross-validation"]["tolerance"]
-CV_SMOOTHING_EPOCHS = _config["cross-validation"]["smoothing_epochs"]
-CV_STALL_PATIENCE = _config["cross-validation"]["stall_patience"]
-CV_STALL_MIN_DELTA = _config["cross-validation"]["stall_min_delta"]
-CV_MIN_STAGE_EPOCHS = _config["cross-validation"]["min_stage_epochs"]
-CV_MAX_STAGE_EPOCHS = _config["cross-validation"]["max_stage_epochs"]
+VS_TOLERANCE = _config["validation-search"]["tolerance"]
+VS_SMOOTHING_EPOCHS = _config["validation-search"]["smoothing_epochs"]
+VS_STALL_PATIENCE = _config["validation-search"]["stall_patience"]
+VS_STALL_MIN_DELTA = _config["validation-search"]["stall_min_delta"]
+VS_MIN_STAGE_EPOCHS = _config["validation-search"]["min_stage_epochs"]
+VS_MAX_STAGE_EPOCHS = _config["validation-search"]["max_stage_epochs"]
 
 LAYER_WIDTHS = list(_config["model"]["layer_widths"])
 SMALL_LAYER_WIDTHS = list(_config["model"]["small_layer_widths"])

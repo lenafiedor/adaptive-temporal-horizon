@@ -2,7 +2,7 @@ ADAPTIVE_METHODS = {
     "lyapunov-mean": "lm",
     "weighted-loss": "wl",
     "linear-scheduler": "ls",
-    "cross-validation": "cv",
+    "validation-search": "vs",
     "error-truncated": "et",
 }
 
@@ -10,13 +10,13 @@ ADAPTIVE_METHODS = {
     LYAPUNOV_MEAN,
     WEIGHTED_LOSS,
     LINEAR_SCHEDULER,
-    CROSS_VALIDATION,
+    VALIDATION_SEARCH,
     ERROR_TRUNCATED,
 ) = ADAPTIVE_METHODS.keys()
 ADAPTIVE_METHOD_CHOICES = list(ADAPTIVE_METHODS)
 
 LYAPUNOV_METHODS = (LYAPUNOV_MEAN,)
-SCHEDULED_METHODS = (LINEAR_SCHEDULER, CROSS_VALIDATION)
+SCHEDULED_METHODS = (LINEAR_SCHEDULER, VALIDATION_SEARCH)
 
 
 def takes_max_T(method: str | None) -> bool:

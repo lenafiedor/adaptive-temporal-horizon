@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+from typing import Any
 
 import torch
 
@@ -53,7 +54,7 @@ def model_dirs(system, dt_tag):
         "lm": base / f"dt_{dt_tag}_lm_200",
         "lmr": base / f"dt_{dt_tag}_lmr_200",
         "ls": base / f"dt_{dt_tag}_ls_200",
-        "cv": base / f"dt_{dt_tag}_cv_200",
+        "vs": base / f"dt_{dt_tag}_vs_200",
         "wl": base / f"dt_{dt_tag}_wl_200",
     }
 
@@ -114,7 +115,9 @@ def run(system, dt_tag, max_T, output_dir, groups, batch_size, device):
     dt = DTS[dt_tag]
     output_dir.mkdir(parents=True, exist_ok=True)
     out = output_dir / f"long_horizon_{max_T}.json"
-    payload = json.loads(out.read_text()) if out.exists() else {"records": []}
+    payload: dict[str, Any] = (
+        json.loads(out.read_text()) if out.exists() else {"records": []}
+    )
     payload["metadata"] = {
         "system": system,
         "dt": dt,

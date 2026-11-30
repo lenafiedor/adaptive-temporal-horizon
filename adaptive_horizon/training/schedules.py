@@ -32,7 +32,9 @@ class HorizonScheduler:
         self.smoothing_epochs = smoothing_epochs
         self.recent = deque(maxlen=smoothing_epochs)
         self.stage_score = None
-        self._start_stage()
+        self.stage_epochs = 0
+        self.best = float("inf")
+        self.wait = 0
 
     @classmethod
     def fixed(cls, T_max: int, epochs: int):
@@ -41,14 +43,14 @@ class HorizonScheduler:
 
     @classmethod
     def stall(cls, T_max: int):
-        """Stall-triggered stages configured by ``[cross-validation]``."""
+        """Stall-triggered stages configured by ``[validation-search]``."""
         return cls(
             T_max,
-            max_epochs=config.CV_MAX_STAGE_EPOCHS,
-            patience=config.CV_STALL_PATIENCE,
-            min_delta=config.CV_STALL_MIN_DELTA,
-            min_epochs=config.CV_MIN_STAGE_EPOCHS,
-            smoothing_epochs=config.CV_SMOOTHING_EPOCHS,
+            max_epochs=config.VS_MAX_STAGE_EPOCHS,
+            patience=config.VS_STALL_PATIENCE,
+            min_delta=config.VS_STALL_MIN_DELTA,
+            min_epochs=config.VS_MIN_STAGE_EPOCHS,
+            smoothing_epochs=config.VS_SMOOTHING_EPOCHS,
         )
 
     def _start_stage(self):

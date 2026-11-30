@@ -101,12 +101,12 @@ def test_smoothing_window_resets_when_T_advances():
     assert scheduler.stage_score == 3.0
 
 
-def test_cross_validation_keeps_one_candidate_per_T_then_trains_at_selected_T():
+def test_validation_search_keeps_one_candidate_per_T_then_trains_at_selected_T():
     from torch.utils.data import DataLoader, TensorDataset
 
     from adaptive_horizon import config
     from adaptive_horizon.model.mlp import MLP, MLPConfig
-    from adaptive_horizon.training.methods import CROSS_VALIDATION
+    from adaptive_horizon.training.methods import VALIDATION_SEARCH
     from adaptive_horizon.training.train import train
 
     torch.manual_seed(0)
@@ -123,7 +123,7 @@ def test_cross_validation_keeps_one_candidate_per_T_then_trains_at_selected_T():
         epochs=80,
         T=3,
         adaptive=True,
-        adaptive_method=CROSS_VALIDATION,
+        adaptive_method=VALIDATION_SEARCH,
         metadata=metadata,
     )
 

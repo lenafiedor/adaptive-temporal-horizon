@@ -46,7 +46,7 @@ tolerance = 0.3
 fsle_knee_fraction = 0.75
 fsle_fallback_tolerance = 0.7
 
-[cross-validation]
+[validation-search]
 tolerance = 0.0
 smoothing_epochs = 3
 stall_patience = 3

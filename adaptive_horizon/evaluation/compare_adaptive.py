@@ -1,6 +1,6 @@
 """Compare two adaptive methods evaluated against the same fixed models.
 
-Used for the FTLE ablation: LM (FTLE-assigned horizons) vs. LM-random (the same
+Used for the FTLE ablation: LM (FTLE-assigned horizons) vs. LMR (the same
 horizon distribution, randomly permuted across samples) vs. the best fixed T.
 Both result files must come from cross_validation with the same fixed directory,
 so the fixed records and validation horizons are identical; adaptive models are
@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 from statistics import median
+from typing import Any
 
 import matplotlib.pyplot as plt
 
@@ -82,7 +83,7 @@ def compare_adaptive(
     candidate_results: Path,
     output_dir: Path,
     baseline_label="LM",
-    candidate_label="LM-random",
+    candidate_label="LMR",
     error_metric="mse",
 ):
     baseline_payload = load_results(baseline_results)
@@ -118,7 +119,7 @@ def compare_adaptive(
     best_T = min(train_Ts, key=lambda T: median(fixed_by_T[T].values()))
     best_fixed = fixed_by_T[best_T]
 
-    summary = {
+    summary: dict[str, Any] = {
         "metadata": {
             "system": baseline_payload["metadata"]["system"],
             "dt": baseline_payload["metadata"]["dt"],
@@ -196,7 +197,7 @@ def main():
     parser.add_argument("--candidate-results", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--baseline-label", default="LM")
-    parser.add_argument("--candidate-label", default="LM-random")
+    parser.add_argument("--candidate-label", default="LMR")
     parser.add_argument("--error-metric", choices=ERROR_METRICS, default="mse")
     args = parser.parse_args()
     compare_adaptive(**vars(args))

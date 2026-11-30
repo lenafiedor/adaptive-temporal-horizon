@@ -24,12 +24,12 @@ from adaptive_horizon.training.loss import (
 )
 from adaptive_horizon.training.methods import (
     ADAPTIVE_METHOD_CHOICES,
-    CROSS_VALIDATION,
     ERROR_TRUNCATED,
     LINEAR_SCHEDULER,
     LYAPUNOV_MEAN,
     LYAPUNOV_METHODS,
     SCHEDULED_METHODS,
+    VALIDATION_SEARCH,
     WEIGHTED_LOSS,
     takes_max_T,
 )
@@ -73,11 +73,11 @@ class HorizonSelector:
 
     The chosen checkpoint has the largest T whose loss is within ``tolerance``
     (relative) of the best loss; ties at that T go to the lowest loss.
-    Cross-validation adds one candidate per T (the end of its curriculum
+    Validation search adds one candidate per T (the end of its curriculum
     stage), so no T is favoured by extra stages of training.
     """
 
-    def __init__(self, tolerance=config.CV_TOLERANCE):
+    def __init__(self, tolerance=config.VS_TOLERANCE):
         self.tolerance = tolerance
         self.candidates = []
         self.selected = None
@@ -211,10 +211,8 @@ def train(
     train_losses = []
     val_losses = []
     gradient_history = []
-    # Measured data: keep the epoch with the best validation loss (cross-
-    # validation already restores its own selected checkpoint).
     select_best_epoch = system_name == SANTAFE and not (
-        adaptive and adaptive_method == CROSS_VALIDATION
+        adaptive and adaptive_method == VALIDATION_SEARCH
     )
     best_epoch = {"loss": math.inf, "epoch": None, "state": None}
     wall_time_start = perf_counter()
@@ -224,26 +222,24 @@ def train(
         metadata["rollout_steps_budget"] = int(max_rollout_steps)
 
     scheduled = adaptive and adaptive_method in SCHEDULED_METHODS
-    cross_validation = adaptive and adaptive_method == CROSS_VALIDATION
-    # Cross-validation: curriculum T=1..T_max with one candidate per stage, then
-    # training continues from the selected checkpoint at the selected T.
-    selecting = cross_validation
+    validation_search = adaptive and adaptive_method == VALIDATION_SEARCH
+    selecting = validation_search
     selection_epochs = None
     selector = HorizonSelector()
     if scheduled:
         horizon_scheduler = (
             HorizonScheduler.stall(T)
-            if cross_validation
+            if validation_search
             else HorizonScheduler.fixed(T, epochs)
         )
 
     if metadata is not None and scheduled:
         metadata["schedule"] = {
-            "type": "stall_then_selected_T" if cross_validation else "fixed",
+            "type": "stall_then_selected_T" if validation_search else "fixed",
             "max_T": T,
             **horizon_scheduler.describe(),
         }
-    if metadata is not None and cross_validation:
+    if metadata is not None and validation_search:
         metadata["selection"] = {
             "metric": f"validation_loss_T1-{config.MAX_EVAL_T}",
             "tolerance": selector.tolerance,
@@ -327,7 +323,7 @@ def train(
                 state=clone_model_state_dict(model),
             )
 
-        if scheduled and (selecting or not cross_validation):
+        if scheduled and (selecting or not validation_search):
             selection_loss = (
                 validation_loss(model, val_loader, config.MAX_EVAL_T, device)
                 if selecting
@@ -350,7 +346,7 @@ def train(
                     selection_epochs = epoch + 1
                     final_T = horizon_scheduler.T = selector.selected["T"]
                     print(
-                        f"\tCross-validation selected T={final_T} from epoch "
+                        f"\tValidation search selected T={final_T} from epoch "
                         f"{selector.selected['epoch']} "
                         f"(T=1..{config.MAX_EVAL_T} MSE="
                         f"{selector.selected['loss']:.6f}, "
@@ -405,7 +401,7 @@ def train(
         metadata["rollout_steps"] = rollout_steps
         if effective_T_history:
             metadata["adaptive"]["effective_T_per_epoch"] = effective_T_history
-        if cross_validation:
+        if validation_search:
             selected = selector.selected or {}
             metadata["selection"].update(
                 {

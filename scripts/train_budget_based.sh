@@ -22,7 +22,7 @@ usage() {
   echo "Usage: $0 [options]"
   echo
   echo "Options:"
-  echo "  --method METHOD           fixed, lyapunov-mean, weighted-loss, linear-scheduler, cross-validation, or error-truncated (tolerance from the FSLE knee)"
+  echo "  --method METHOD           fixed, lyapunov-mean, weighted-loss, linear-scheduler, validation-search, or error-truncated (tolerance from the FSLE knee)"
   echo "  --output-dir DIR          Parent directory for budget_dt_*_T* runs"
   echo "  --dt VALUE                Simulation time step (default: 0.08; santafe-laser: 1)"
   echo "  --data-path FILE          Santa Fe intensity recording (required for --system santafe-laser)"
@@ -95,8 +95,8 @@ case "$METHOD" in
   fixed)
     method_args=(--fixed)
     ;;
-  cross-validation)
-    method_args=(--method cross-validation)
+  validation-search)
+    method_args=(--method validation-search)
     ;;
   linear-scheduler)
     method_args=(--method linear-scheduler)

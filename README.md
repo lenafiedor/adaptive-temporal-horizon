@@ -66,25 +66,25 @@ poetry run train-mlp --system rossler           # Train on Rossler dynamics
 
 **Args:**
 
-| Name               | Description                                                           | Values                                                                                             | Default value           |
-|--------------------|-----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|-------------------------|
-| `--epochs` `-e`    | Number of training epochs                                             | int                                                                                                | `config.EPOCHS`         |
-| `--single`         | Train a single model; combine with `--adaptive` for adaptive training | true \| false                                                                                      | false                   |
-| `-T`               | Training horizon for fixed `--single` mode                            | int                                                                                                | 1                       |
-| `--fixed`, `-f`    | Train only fixed-horizon models                                       | true \| false                                                                                      | false                   |
-| `--adaptive`, `-a` | Train only adaptive models (uses `linear-scheduler` by default)       | true \| false                                                                                      | false                   |
-| `--method`         | Adaptive training method                                              | `lyapunov-mean` \| `weighted-loss` \| `linear-scheduler` \| `cross-validation`                     | None                    |
-| `--base-T`         | Override the center horizon for `lyapunov-mean` or `weighted-loss`    | int, 1..`config.MAX_TRAIN_T`                                                                       | Lyapunov-fraction rule  |
-| `--max-T`          | Maximum horizon used in aggregate training                            | int                                                                                                | `config.MAX_TRAIN_T`    |
-| `--budget-based`   | Train fixed and adaptive models under one budget                      | true \| false                                                                                      | false                   |
-| `--epochs-per-T`   | Budget mode epochs for each fixed horizon                             | int                                                                                                | 20                      |
-| `--n-seeds` `-s`   | Number of seeds for aggregate training                                | int                                                                                                | `config.NUM_SEEDS`      |
-| `--dt`             | Model prediction/sampling step                                        | float                                                                                              | `config.DT`; laser: 1   |
-| `--system`         | System or recording to train on                                       | `lorenz` \| `rossler` \| `lorenz96` \| `santafe-laser`                                             | `config.DEFAULT_SYSTEM` |
-| `--data-path`      | Local Santa Fe intensity recording                                    | path                                                                                               | Required for laser      |
-| `--batch-size`     | Batch size for training and validation loaders                        | int                                                                                                | `config.BATCH_SIZE`     |
-| `--output-dir`     | Directory to save models to; existing directories are reused          | path                                                                                               | None                    |
-| `--debug`          | Save extra loss and gradient diagnostics                              | true \| false                                                                                      | false                   |
+| Name               | Description                                                           | Values                                                                                               | Default value           |
+|--------------------|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|-------------------------|
+| `--epochs` `-e`    | Number of training epochs                                             | int                                                                                                  | `config.EPOCHS`         |
+| `--single`         | Train a single model; combine with `--adaptive` for adaptive training | true \| false                                                                                        | false                   |
+| `-T`               | Training horizon for fixed `--single` mode                            | int                                                                                                  | 1                       |
+| `--fixed`, `-f`    | Train only fixed-horizon models                                       | true \| false                                                                                        | false                   |
+| `--adaptive`, `-a` | Train only adaptive models (uses `linear-scheduler` by default)       | true \| false                                                                                        | false                   |
+| `--method`         | Adaptive training method                                              | `lyapunov-mean` \| `weighted-loss` \| `linear-scheduler` \| `validation-search` \| `error-truncated` | None                    |
+| `--base-T`         | Override the center horizon for `lyapunov-mean` or `weighted-loss`    | int, 1..`config.MAX_TRAIN_T`                                                                         | Lyapunov-fraction rule  |
+| `--max-T`          | Maximum horizon used in aggregate training                            | int                                                                                                  | `config.MAX_TRAIN_T`    |
+| `--budget-based`   | Train fixed and adaptive models under one budget                      | true \| false                                                                                        | false                   |
+| `--epochs-per-T`   | Budget mode epochs for each fixed horizon                             | int                                                                                                  | 20                      |
+| `--n-seeds` `-s`   | Number of seeds for aggregate training                                | int                                                                                                  | `config.NUM_SEEDS`      |
+| `--dt`             | Model prediction/sampling step                                        | float                                                                                                | `config.DT`; laser: 1   |
+| `--system`         | System or recording to train on                                       | `lorenz` \| `rossler` \| `lorenz96` \| `santafe-laser`                                               | `config.DEFAULT_SYSTEM` |
+| `--data-path`      | Local Santa Fe intensity recording                                    | path                                                                                                 | Required for laser      |
+| `--batch-size`     | Batch size for training and validation loaders                        | int                                                                                                  | `config.BATCH_SIZE`     |
+| `--output-dir`     | Directory to save models to; existing directories are reused          | path                                                                                                 | None                    |
+| `--debug`          | Save extra loss and gradient diagnostics                              | true \| false                                                                                        | false                   |
 
 Notes:
 - `--fixed` and `--adaptive` are mutually exclusive. With neither flag, both fixed and adaptive models are trained.
@@ -117,15 +117,15 @@ poetry run gradient-scaling experiments/lorenz/models/dt_05/dt_05_lm_200 --group
 
 **Args:**
 
-| Name             | Description                                                | Values                              | Default value                       |
-|------------------|------------------------------------------------------------|-------------------------------------|-------------------------------------|
-| `model_dir`      | Directory with checkpoints (searched recursively)          | path                                | models dir of `--system`            |
-| `--max-eval-T`   | Maximum evaluation horizon                                 | int                                 | `config.MAX_EVAL_T`                 |
-| `--dt`           | Model prediction/sampling step                             | float                               | checkpoint metadata, else `config.DT` |
-| `--system`       | Dynamical system to evaluate                               | `lorenz` \| `rossler` \| `lorenz96` | checkpoint metadata, else config    |
-| `--include-init` | Also evaluate untrained models with the same seeds         | flag                                | off                                 |
-| `--groups`       | Only evaluate these groups, e.g. `T1 T10 LM`                | str list                            | all                                 |
-| `--output-dir`   | Where to save (and look for cached) JSON and plot          | path                                | `<eval dir>/gradient_scaling`       |
+| Name             | Description                                        | Values                              | Default value                         |
+|------------------|----------------------------------------------------|-------------------------------------|---------------------------------------|
+| `model_dir`      | Directory with checkpoints (searched recursively)  | path                                | models dir of `--system`              |
+| `--max-eval-T`   | Maximum evaluation horizon                         | int                                 | `config.MAX_EVAL_T`                   |
+| `--dt`           | Model prediction/sampling step                     | float                               | checkpoint metadata, else `config.DT` |
+| `--system`       | Dynamical system to evaluate                       | `lorenz` \| `rossler` \| `lorenz96` | checkpoint metadata, else config      |
+| `--include-init` | Also evaluate untrained models with the same seeds | flag                                | off                                   |
+| `--groups`       | Only evaluate these groups, e.g. `T1 T10 LM`       | str list                            | all                                   |
+| `--output-dir`   | Where to save (and look for cached) JSON and plot  | path                                | `<eval dir>/gradient_scaling`         |
 
 ### Cross-Validation
 
@@ -133,24 +133,24 @@ Evaluate fixed and adaptive models across validation horizons. The command saves
 
 ```bash
 poetry run cross-validation --model-dir experiments/lorenz/models/dt_08
-poetry run cross-validation --model-dir experiments/lorenz/models/budget_based_dt_08_cv --fixed-dir experiments/lorenz/models/budget_based_dt_08_fixed
+poetry run cross-validation --model-dir experiments/lorenz/models/budget_based_dt_08_vs --fixed-dir experiments/lorenz/models/budget_based_dt_08_fixed
 poetry run cross-validation --model-dir experiments/lorenz/models/dt_08 --max-eval-T 200 --error-metric nrmse
 ```
 
 **Args:**
 
-| Name                  | Description                                               | Values                              | Default value                   |
-|-----------------------|-----------------------------------------------------------|-------------------------------------|---------------------------------|
-| `--model-dir`         | Model directory containing `fixed/` and `adaptive/`       | str                                 | required                        |
-| `--fixed-dir`         | Directory with fixed models                               | str                                 | Inferred from `--model-dir`     |
-| `--output-dir`        | Directory for cross-validation JSON and plots             | str                                 | Configured evaluation directory |
-| `--max-train-T`       | Maximum fixed training horizon to include                 | int                                 | Max fixed T found               |
-| `--max-eval-T`        | Maximum validation horizon to evaluate                    | int                                 | `config.MAX_EVAL_T`             |
-| `--cached`            | Reuse a saved cross-validation JSON to replot the results | str                                 | None                            |
-| `--metric`            | Statistic shown in plots                                  | `mean` \| `median`                  | `median`                        |
-| `--error-metric`      | Error shown in the cross-validation plot                  | `mse` \| `nrmse` \| `smape` \| `physical_mse` | `mse`                |
-| `--system`            | System or recording to evaluate                           | `lorenz` \| `rossler` \| `lorenz96` \| `santafe-laser` | `config.DEFAULT_SYSTEM` |
-| `--data-path`         | Override the laser recording path saved in checkpoints    | path                                | Checkpoint path                 |
+| Name             | Description                                               | Values                                                 | Default value                   |
+|------------------|-----------------------------------------------------------|--------------------------------------------------------|---------------------------------|
+| `--model-dir`    | Model directory containing `fixed/` and `adaptive/`       | str                                                    | required                        |
+| `--fixed-dir`    | Directory with fixed models                               | str                                                    | Inferred from `--model-dir`     |
+| `--output-dir`   | Directory for cross-validation JSON and plots             | str                                                    | Configured evaluation directory |
+| `--max-train-T`  | Maximum fixed training horizon to include                 | int                                                    | Max fixed T found               |
+| `--max-eval-T`   | Maximum validation horizon to evaluate                    | int                                                    | `config.MAX_EVAL_T`             |
+| `--cached`       | Reuse a saved cross-validation JSON to replot the results | str                                                    | None                            |
+| `--metric`       | Statistic shown in plots                                  | `mean` \| `median`                                     | `median`                        |
+| `--error-metric` | Error shown in the cross-validation plot                  | `mse` \| `nrmse` \| `smape` \| `physical_mse`          | `mse`                           |
+| `--system`       | System or recording to evaluate                           | `lorenz` \| `rossler` \| `lorenz96` \| `santafe-laser` | `config.DEFAULT_SYSTEM`         |
+| `--data-path`    | Override the laser recording path saved in checkpoints    | path                                                   | Checkpoint path                 |
 
 For a true state $x$ and prediction $\hat{x}$ with $D$ coordinates, per-step errors are:
 
@@ -253,7 +253,7 @@ Run all budget horizons through the unified script by selecting one method:
 ```bash
 ./scripts/train_budget_based.sh --method fixed --output-dir experiments/lorenz/models/budget_based_dt_08_fixed
 ./scripts/train_budget_based.sh --method linear-scheduler --output-dir experiments/lorenz/models/budget_based_dt_08_ls
-./scripts/train_budget_based.sh --method cross-validation --output-dir experiments/lorenz/models/budget_based_dt_08_cv
+./scripts/train_budget_based.sh --method validation-search --output-dir experiments/lorenz/models/budget_based_dt_08_vs
 ./scripts/train_budget_based.sh --method lyapunov-mean \
   --output-dir experiments/lorenz/models/budget_based_dt_08_lm
 ./scripts/train_budget_based.sh --method weighted-loss \
