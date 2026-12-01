@@ -1,21 +1,4 @@
-"""Finite-size Lyapunov exponent (FSLE) and the tolerance it implies.
-
-For an ensemble of attractor states, a tiny random perturbation is integrated
-with the true dynamics and its size is measured as the RMSE in the training
-normalization (the units of the error-truncation tolerance). For thresholds
-delta_n = delta_min r^n,
-
-    lambda(delta_n) = ln r / < t(delta_{n+1}) - t(delta_n) >
-
-where t(delta) is the first time the separation exceeds delta (Aurell et al.
-1997). lambda(delta) equals the maximal Lyapunov exponent for small delta and
-falls to zero as the separation saturates. The knee delta*_f, where
-lambda(delta) first drops below a fraction f of the small-delta plateau, marks
-the end of exponential error growth; error truncation uses it as tolerance.
-"""
-
 import json
-import warnings
 from time import perf_counter
 
 import numpy as np
@@ -31,11 +14,7 @@ RMSE_FLOPS_PER_DIM = 4
 
 
 def separation_curves(system, x0, std, delta0, t_max, h, rng):
-    """Normalized RMSE between reference and perturbed runs, (n_times, n).
-
-    States are integrated as one batch of shape (dim, n); every system's
-    vector field accepts that layout.
-    """
+    """Normalized RMSE between reference and perturbed runs, (n_times, n)."""
     f = get_system(system).rhs
     n, d = x0.shape
     u = rng.standard_normal((n, d))
@@ -88,17 +67,26 @@ def fsle(curves, h, thresholds):
         dt_k = times[k + 1] - times[k]
         ok = np.isfinite(dt_k)
         lam.append(np.log(r) / dt_k[ok].mean() if ok.mean() > 0.5 else np.nan)
-    with warnings.catch_warnings():  # thresholds no trajectory reaches
-        warnings.simplefilter("ignore", RuntimeWarning)
-        mean_times = np.nanmean(times, axis=1)
+    reached = np.isfinite(times)
+    counts = reached.sum(axis=1)
+    sums = np.where(reached, times, 0.0).sum(axis=1)
+    mean_times = np.where(counts > 0, sums / np.maximum(counts, 1), np.nan)
     return np.asarray(lam), mean_times
+
+
+def rhs_flops(system):
+    """Floating-point operations of one vector-field evaluation."""
+    system = get_system(system)
+    if system.name.startswith("lorenz96"):
+        return 4 * system.dim
+    return RHS_FLOPS[system.name]
 
 
 def fsle_flops(system, n, t_max, h=config.INTEGRATION_DT):
     """Floating-point operations of separation_curves (two RK4 runs + RMSE)."""
     system = get_system(system)
     dim = system.dim
-    rhs = 4 * dim if system.name.startswith("lorenz96") else RHS_FLOPS[system.name]
+    rhs = rhs_flops(system)
     per_step = 2 * (4 * rhs + RK4_COMBINE_FLOPS_PER_DIM * dim)
     per_step += RMSE_FLOPS_PER_DIM * dim
     return int(n * round(t_max / h) * per_step)

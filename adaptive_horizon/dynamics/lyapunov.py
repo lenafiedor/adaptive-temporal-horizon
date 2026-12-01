@@ -12,6 +12,9 @@ from adaptive_horizon.dynamics.integrators import (
 )
 from adaptive_horizon.dynamics.systems import get_system
 
+QR_FLOPS_FACTOR = 4 / 3
+SVD_FLOPS_FACTOR = 4
+
 
 def lyapunov_center_horizon(lambda_estimate, dt, fraction, max_T, min_T=1):
     if dt <= 0:
@@ -181,3 +184,34 @@ def compute_forward_ftle(
 
     sigma_max = np.linalg.svd(products, compute_uv=False)[:, 0]
     return np.log(sigma_max + 1e-12) / (window * dt)
+
+
+def ftle_flops(
+    system,
+    n_states,
+    window,
+    dt,
+    integration_dt=None,
+    local_lyapunov=False,
+):
+    """Floating-point operations of the training-time FTLE scores."""
+    from adaptive_horizon.dynamics.fsle import RK4_COMBINE_FLOPS_PER_DIM, rhs_flops
+
+    system = get_system(system)
+    d = system.dim
+    integration_dt = dt if integration_dt is None else integration_dt
+    substeps = resolve_integration_substeps(dt, integration_dt)
+    n_maps = max(int(n_states) - 1, 0)
+
+    rk4_coupled = 4 * (rhs_flops(system) + d * d + 2 * d**3)
+    rk4_coupled += RK4_COMBINE_FLOPS_PER_DIM * (d + d * d)
+    tangent = n_maps * substeps * rk4_coupled
+
+    n_starts = max(n_maps - window + 1, 0)
+    products = n_starts * (window - 1) * 2 * d**3
+    singular_values = n_starts * (SVD_FLOPS_FACTOR * d**3 + 2)
+
+    qr = 0
+    if local_lyapunov:
+        qr = n_maps * (2 * d**3 + QR_FLOPS_FACTOR * d**3 + 2 * d)
+    return int(tangent + products + singular_values + qr)

@@ -109,3 +109,27 @@ def test_rollout_step_budget_stops_training_within_budget():
         "epochs_ran": 3,
         "stopped_by_rollout_steps": True,
     }
+
+
+def test_charge_score_cost_deducts_ftle_rollout_steps():
+    from adaptive_horizon.training.setup import rollout_step_flops
+    from adaptive_horizon.training.train import charge_score_cost
+
+    step_flops = rollout_step_flops("lorenz")
+    remaining, meta = charge_score_cost(
+        1000, {"unit": "rollout_steps"}, 10 * step_flops + 1, "lorenz"
+    )
+
+    assert remaining == 1000 - 11
+    assert meta["unit"] == "rollout_steps"
+    assert meta["ftle_rollout_steps"] == 11
+    assert meta["fixed_sweep_rollout_steps"] == 1000
+
+
+def test_ftle_flops_grows_with_window_and_lambda_estimate():
+    from adaptive_horizon.dynamics.lyapunov import ftle_flops
+
+    base = ftle_flops("lorenz", 1000, window=5, dt=0.08, integration_dt=0.01)
+    assert base > 0
+    assert ftle_flops("lorenz", 1000, 10, 0.08, 0.01) > base
+    assert ftle_flops("lorenz", 1000, 5, 0.08, 0.01, local_lyapunov=True) > base

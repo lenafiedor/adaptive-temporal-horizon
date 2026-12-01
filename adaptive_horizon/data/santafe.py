@@ -61,18 +61,27 @@ def neighbour_divergence(
     return np.log((future + epsilon) / (initial + epsilon)).mean(axis=1) / window
 
 
+def neighbour_divergence_flops(n_states, n_reference, history, window=5, neighbours=5):
+    """Floating-point operations of ``neighbour_divergence`` on ``n_states``."""
+    queries = max(n_states - window, 0)
+    candidates = max(n_reference - window, 0)
+    search = queries * candidates * 3 * history  # distances to every candidate
+    future = queries * neighbours * 3 * history
+    ratios = queries * (4 * neighbours + 1)
+    return int(search + future + ratios)
+
+
 @lru_cache(maxsize=2)
 def _load_santafe(
     path,
-    modified,
-    size,
+    _modified,
+    _size,
     history_length,
     window,
     neighbours,
     theiler_window,
     epsilon,
 ):
-    # File identity is part of the cache key so replacement never reuses old data.
     raw = np.loadtxt(path, ndmin=2)
     if raw.shape[1] != 1 or not np.isfinite(raw).all():
         raise ValueError("Santa Fe data must contain one finite intensity per sample")

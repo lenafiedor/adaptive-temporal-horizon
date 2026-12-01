@@ -427,6 +427,33 @@ def train(
     return train_losses, val_losses
 
 
+def charge_score_cost(rollout_steps_budget, budget_metadata, score_flops, system):
+    """Deduct the predictability-score (FTLE) cost from a rollout-step budget."""
+    step_flops = rollout_step_flops(system)
+    score_steps = math.ceil(score_flops / step_flops)
+    remaining = rollout_steps_budget - score_steps
+    if remaining <= 0:
+        raise ValueError(
+            f"The FTLE scores cost {score_steps} rollout steps, more than the "
+            f"fixed-sweep budget of {rollout_steps_budget}; raise --epochs-per-T "
+            "or --max-T"
+        )
+    print(
+        f"Adaptive budget: {rollout_steps_budget} rollout steps of the fixed "
+        f"sweep - {score_steps} for the FTLE scores "
+        f"({100 * score_steps / rollout_steps_budget:.2f}%) = {remaining}"
+    )
+    budget_metadata = {
+        **(budget_metadata or {}),
+        "fixed_sweep_rollout_steps": rollout_steps_budget,
+        "rollout_step_flops": step_flops,
+        "ftle_flops": score_flops,
+        "ftle_rollout_steps": score_steps,
+        "ftle_fraction_of_budget": score_steps / rollout_steps_budget,
+    }
+    return remaining, budget_metadata
+
+
 def train_single_model(
     seed,
     epochs,
@@ -471,6 +498,17 @@ def train_single_model(
         )
     )
     metadata["epochs_requested"] = epochs if math.isfinite(epochs) else None
+    if (
+        adaptive
+        and max_rollout_steps is not None
+        and adaptive_method in (*LYAPUNOV_METHODS, WEIGHTED_LOSS)
+    ):
+        max_rollout_steps, budget_metadata = charge_score_cost(
+            max_rollout_steps,
+            budget_metadata,
+            train_loader.dataset.score_flops,
+            system_name,
+        )
     if adaptive:
         if budget_metadata is not None:
             metadata["budget"] = budget_metadata

@@ -5,10 +5,12 @@ import torch
 
 from adaptive_horizon import config
 from adaptive_horizon.data.dataset import BaseTrajectoryDataset
+from adaptive_horizon.data.santafe import neighbour_divergence_flops
 from adaptive_horizon.dynamics.lyapunov import (
     compute_forward_ftle,
     compute_local_lyapunov,
     compute_step_tangent_maps,
+    ftle_flops,
     lyapunov_center_horizon,
     mean_horizon,
 )
@@ -43,7 +45,7 @@ def observed_center_and_scores(
 
     Per-sample scores are offline neighbour-divergence rates (no model of the
     dynamics is available), and the global estimate is their training mean.
-    Scores are standardized with training statistics on every split.
+    Scores are standardised with training statistics on every split.
     """
     if "scores" not in observed_data or split not in observed_data["scores"]:
         raise ValueError(f"Observed data has no divergence scores for {split!r}")
@@ -62,6 +64,28 @@ def observed_center_and_scores(
         observed_data["scores"][split],
         window,
         dict(score_stats),
+    )
+
+
+def predictability_score_flops(dataset, lambda_estimated):
+    """FLOPs spent computing per-sample predictability scores."""
+    if dataset.observed_data is not None:
+        trajectories = dataset.observed_data["trajectories"]
+        estimator = dataset.observed_data["metadata"]["estimator"]
+        return neighbour_divergence_flops(
+            len(trajectories[dataset.split]),
+            len(trajectories["train"]),
+            dataset.observed_data["metadata"]["history_length"],
+            window=estimator["window"],
+            neighbours=estimator["neighbours"],
+        )
+    return ftle_flops(
+        dataset.system,
+        len(dataset.raw_trajectory),
+        dataset.ftle_window,
+        dataset.dt,
+        integration_dt=config.INTEGRATION_DT,
+        local_lyapunov=lambda_estimated,
     )
 
 
@@ -121,6 +145,7 @@ class LyapunovBasedDataset(BaseTrajectoryDataset):
             )
             self.ftle_window = self.base_T
         self.scores.append(sample_scores)
+        self.score_flops = predictability_score_flops(self, lambda_estimate is None)
 
         self.min_T = max(1, self.base_T - self.spread)
         self.max_T = min(self.base_T + self.spread, max_T)
@@ -232,6 +257,7 @@ class WeightedLossDataset(BaseTrajectoryDataset):
             )
             self.ftle_window = self.base_T
         self.T_max = self.base_T
+        self.score_flops = predictability_score_flops(self, lambda_estimate is None)
         self.lambda_scores = [ftle]
 
         self._finalize(normalization_stats)
