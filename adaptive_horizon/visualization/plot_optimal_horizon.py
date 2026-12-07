@@ -32,12 +32,10 @@ class OptimalHorizon:
     source_path: Path
 
 
-def infer_epochs(fixed_dir: str, budget_epochs: int) -> int:
-    match = re.search(r"(?:_(\d+)_epochs|_fixed_(\d+))(?:/|$)", fixed_dir)
+def infer_epochs(fixed_dir: str) -> int:
+    match = re.search(r"(?:_(\d+)_epochs|(?:^|[/_])fixed_(\d+))(?:/|$)", fixed_dir)
     if match:
         return int(match.group(1) or match.group(2))
-    if "budget_based_" in fixed_dir:
-        return budget_epochs
     raise ValueError(f"Could not infer epoch budget from fixed directory: {fixed_dir}")
 
 
@@ -61,7 +59,6 @@ def load_optimal_horizon(
     path: Path,
     metric: str,
     eval_scope: EvalScope,
-    budget_epochs: int,
 ) -> OptimalHorizon:
     payload = load_payload(path)
 
@@ -69,7 +66,7 @@ def load_optimal_horizon(
     fixed_dir = str(metadata.get("fixed_dir", ""))
     epochs = metadata.get("fixed_epochs_per_horizon")
     if epochs is None:
-        epochs = infer_epochs(fixed_dir, budget_epochs)
+        epochs = infer_epochs(fixed_dir)
     best = select_fixed_result(payload["summary"], metric, eval_scope)
     records = payload["evaluation_records"]
     seeds = sorted(
@@ -92,14 +89,14 @@ def load_optimal_horizon(
     )
 
 
-def load_results(results_dir, metric, eval_scope, budget_epochs):
+def load_results(results_dir, metric, eval_scope):
     paths = sorted(Path(results_dir).glob("*mse_results_*.json"))
     if not paths:
         raise FileNotFoundError(f"No MSE result files found in {results_dir}")
 
     by_epochs = {}
     for path in paths:
-        result = load_optimal_horizon(path, metric, eval_scope, budget_epochs)
+        result = load_optimal_horizon(path, metric, eval_scope)
         by_epochs[result.epochs] = result
     return [by_epochs[epochs] for epochs in sorted(by_epochs)]
 
@@ -186,12 +183,6 @@ def main():
     )
     parser.add_argument("--metric", choices=("mean", "median"), default="median")
     add_scope_argument(parser)
-    parser.add_argument(
-        "--budget-epochs",
-        type=int,
-        default=20,
-        help="Epochs per horizon for results stored under a budget_based directory",
-    )
     args = parser.parse_args()
 
     try:
@@ -199,9 +190,7 @@ def main():
     except argparse.ArgumentTypeError as exc:
         parser.error(str(exc))
 
-    results = load_results(
-        args.results_dir, args.metric, eval_scope, args.budget_epochs
-    )
+    results = load_results(args.results_dir, args.metric, eval_scope)
     stamp = timestamp()
     output_path = args.results_dir / f"optimal_horizon_{stamp}.png"
     plot_results(results, eval_scope, output_path)

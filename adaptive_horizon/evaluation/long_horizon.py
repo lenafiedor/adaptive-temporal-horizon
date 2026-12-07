@@ -3,7 +3,7 @@
 For each group (fixed 20/200 epochs per training horizon T, and the adaptive
 methods) every checkpoint is rolled out once for ``--max-eval-T`` steps on the
 validation split. Per model it stores the per-step error curves (MSE, NRMSE,
-SMAPE; see ``evaluation.metrics``) and the median valid prediction time (VPT)
+SMAPE; see ``evaluation.metrics``) and the median and mean valid prediction time (VPT)
 at several NRMSE thresholds, so that tables at any validation window and VPT
 figures can be built without re-evaluating.
 
@@ -40,22 +40,17 @@ DTS = {"05": 0.05, "08": 0.08, "1": 0.1}
 
 
 def model_dirs(system, dt_tag):
-    """Model directory of every group, following scripts/rerun_audit.sh."""
+    """Model directory of every group, as written by scripts/run_experiments.sh."""
     base = EXP / system / "models" / f"dt_{dt_tag}"
-    fixed200 = (
-        base / "dt_08_fixed_200"
-        if (system, dt_tag) == ("rossler", "08")
-        else base / f"budget_based_dt_{dt_tag}_fixed_200"
-    )
     return {
-        "fixed20": base / f"budget_based_dt_{dt_tag}_fixed_20",
-        "fixed200": fixed200,
-        "budget": base / f"budget_based_dt_{dt_tag}_lm_200",
-        "lm": base / f"dt_{dt_tag}_lm_200",
-        "lmr": base / f"dt_{dt_tag}_lmr_200",
-        "ls": base / f"dt_{dt_tag}_ls_200",
-        "vs": base / f"dt_{dt_tag}_vs_200",
-        "wl": base / f"dt_{dt_tag}_wl_200",
+        "fixed20": base / "fixed_20",
+        "fixed200": base / "fixed_200",
+        "budget": base / "lm_budget",
+        "lm": base / "lm_200",
+        "lmr": base / "lmr_200",
+        "ls": base / "ls_200",
+        "vs": base / "vs_200",
+        "wl": base / "wl_200",
     }
 
 
@@ -70,7 +65,7 @@ def group_paths(group, directory):
 
 @torch.no_grad()
 def evaluate(model, loader, max_T, thresholds, device):
-    """Per-step mean MSE/NRMSE/SMAPE curves and median VPT per threshold."""
+    """Per-step mean MSE/NRMSE/SMAPE curves and median and mean VPT per threshold."""
     stats = loader.dataset.normalization_stats
     std = torch.as_tensor(stats["std"], device=device) + 1e-8
     mean = torch.as_tensor(stats["mean"], device=device)

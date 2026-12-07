@@ -126,6 +126,16 @@ def test_charge_score_cost_deducts_ftle_rollout_steps():
     assert meta["fixed_sweep_rollout_steps"] == 1000
 
 
+def test_charge_score_cost_rejects_cost_above_budget():
+    import pytest
+
+    from adaptive_horizon.training.setup import rollout_step_flops
+    from adaptive_horizon.training.train import BudgetExceededError, charge_score_cost
+
+    with pytest.raises(BudgetExceededError):
+        charge_score_cost(10, {}, 10 * rollout_step_flops("lorenz"), "lorenz")
+
+
 def test_ftle_flops_grows_with_window_and_lambda_estimate():
     from adaptive_horizon.dynamics.lyapunov import ftle_flops
 

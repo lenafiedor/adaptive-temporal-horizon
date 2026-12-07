@@ -1,14 +1,30 @@
 """Shared matplotlib style for the thesis figures."""
 
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
 
-# Full text width of the thesis in inches.
 TEXT_WIDTH = 6.3
 
-# Reference palette: categorical slots 1-2, blue<->red diverging, neutral midpoint.
-BLUE, ORANGE, RED = "#2a78d6", "#eb6834", "#e34948"
+VIOLET, GREEN, RED = "#6a4ce2", "#008a17", "#e34948"
+LIGHT_VIOLET, SKY, OCHRE = "#b0a2f0", "#1f8fbf", "#c9961f"
+METHOD_COLORS = {
+    "lm": VIOLET,
+    "lmr": LIGHT_VIOLET,
+    "ls": RED,
+    "vs": SKY,
+    "wl": OCHRE,
+    "et": GREEN,
+}
 NEUTRAL, INK, INK_2, MUTED, GRID = "#f0efec", "#0b0b0b", "#52514e", "#898781", "#e1e0d9"
 SPINE = "#c3c2b7"
+
+VIOLET_RAMP = LinearSegmentedColormap.from_list(
+    "violet", ["#ece8fc", VIOLET, "#24145f"]
+)
+RED_RAMP = LinearSegmentedColormap.from_list("red", ["#f8d4d2", RED, "#6e1514"])
+HORIZON_RAMP = LinearSegmentedColormap.from_list(
+    "horizon", ["#8fd19a", SKY, VIOLET, "#2b1a73"]
+)
 
 
 def apply_rc():
@@ -36,5 +52,9 @@ def style_axes_3d(ax):
     ax.tick_params(labelsize=5, pad=-3, colors=MUTED)
     for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
         axis.set_pane_color((1, 1, 1, 0))
+        # The 3D grid style is read from rcParams when the axes are created and
+        # has no public setter (matplotlib 3.11), so it is set on _axinfo.
+        # noinspection PyProtectedMember
         axis._axinfo["grid"]["color"] = GRID
+        # noinspection PyProtectedMember
         axis._axinfo["grid"]["linewidth"] = 0.4

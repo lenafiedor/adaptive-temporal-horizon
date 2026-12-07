@@ -1,5 +1,4 @@
 import argparse
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,10 +40,7 @@ def select_max_budget_result(result_paths):
 
 
 def method_name(directory: Path):
-    match = re.match(r"^budget_based_dt_[^_]+(?:_(.*))?$", directory.name)
-    if match and match.group(1):
-        return match.group(1)
-    return directory.name
+    return directory.name.removesuffix("_budget")
 
 
 def load_method_results(results_dir: Path):

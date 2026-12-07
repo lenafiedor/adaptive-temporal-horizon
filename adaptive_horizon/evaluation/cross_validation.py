@@ -279,7 +279,7 @@ def cross_validation(
         dt = get_dt_from_model_dir(model_dir)
         if dt is None:
             dt = get_dt_from_model_dir(fixed_dir) or config.DT
-        budget_based = model_dir.name.startswith("budget")
+        budget_based = "budget" in model_dir.name
         if system == SANTAFE:
             lyapunov_exponent = observed_lyapunov_exponent(
                 [

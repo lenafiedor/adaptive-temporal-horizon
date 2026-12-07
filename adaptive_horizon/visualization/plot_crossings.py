@@ -9,13 +9,13 @@ from adaptive_horizon.config import resolve_burn_in_steps
 from adaptive_horizon.data.utils import simulate_trajectory
 from adaptive_horizon.dynamics.systems import get_system
 from adaptive_horizon.visualization.style import (
-    BLUE,
+    GREEN,
     INK,
     INK_2,
     MUTED,
-    ORANGE,
     RED,
     TEXT_WIDTH,
+    VIOLET,
     apply_rc,
     style_axes,
     style_axes_3d,
@@ -172,8 +172,8 @@ def plot_lorenz_with_crossings(
     # (a) attractor
     ax = fig.add_subplot(grid[0], projection="3d")
     ax.plot(*win_traj.T, color=MUTED, linewidth=0.4, alpha=0.8)
-    ax.scatter(*win_traj[win_cross].T, color=ORANGE, s=5, linewidths=0, alpha=1)
-    ax.scatter(*win_traj[win_laps].T, color=BLUE, s=5, linewidths=0, alpha=1)
+    ax.scatter(*win_traj[win_cross].T, color=GREEN, s=5, linewidths=0, alpha=1)
+    ax.scatter(*win_traj[win_laps].T, color=VIOLET, s=5, linewidths=0, alpha=1)
     ax.view_init(elev=20, azim=-60)
     ax.set_box_aspect(None, zoom=0.88)
     style_axes_3d(ax)
@@ -184,17 +184,17 @@ def plot_lorenz_with_crossings(
     ax.plot(tau, win_traj[:, 0], color=MUTED, linewidth=0.7)
     ax.axhline(0.0, color=INK_2, linewidth=0.6, linestyle="--")
     for index in win_cross:
-        ax.axvline(index * dt, color=ORANGE, linewidth=0.5, alpha=0.35)
+        ax.axvline(index * dt, color=GREEN, linewidth=0.5, alpha=0.35)
     ax.scatter(
         win_cross * dt,
         win_traj[win_cross, 0],
-        color=ORANGE,
+        color=GREEN,
         s=7,
         linewidths=0,
         zorder=3,
     )
     ax.scatter(
-        win_laps * dt, win_traj[win_laps, 0], color=BLUE, s=7, linewidths=0, zorder=3
+        win_laps * dt, win_traj[win_laps, 0], color=VIOLET, s=7, linewidths=0, zorder=3
     )
     style_axes(ax)
     ax.set_xlim(0, window_time)
@@ -206,7 +206,7 @@ def plot_lorenz_with_crossings(
     ax = fig.add_subplot(grid[2])
     durations = np.asarray(lap_durations) * dt
     bins = (np.arange(lap_durations.min(), lap_durations.max() + 2) - 0.5) * dt
-    ax.hist(durations, bins=bins, density=True, color=BLUE, alpha=0.85, linewidth=0)
+    ax.hist(durations, bins=bins, density=True, color=VIOLET, alpha=0.85, linewidth=0)
     mean = float(np.mean(durations))
     ax.axvline(mean, color=RED, linewidth=1.2)
     ax.text(
@@ -228,7 +228,7 @@ def plot_lorenz_with_crossings(
         plt.Line2D(
             [],
             [],
-            color=ORANGE,
+            color=GREEN,
             marker="o",
             markersize=3,
             linestyle="",
@@ -237,7 +237,7 @@ def plot_lorenz_with_crossings(
         plt.Line2D(
             [],
             [],
-            color=BLUE,
+            color=VIOLET,
             marker="o",
             markersize=3,
             linestyle="",
@@ -251,7 +251,7 @@ def plot_lorenz_with_crossings(
 
 
 def lorenz_lap_figure(save_path=OUT / "lorenz_laps.pdf", preview_dir=None):
-    """Compute the lap statistics, save the thesis figure and return the stats."""
+    """Compute the lap statistics, save the thesis figure, and return the stats."""
     trajectory = lorenz_trajectory()
     crossings = find_wing_crossings(trajectory)
     lap_indices, lap_durations = detect_lobe_laps(

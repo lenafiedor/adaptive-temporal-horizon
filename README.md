@@ -111,8 +111,8 @@ g(T) = \frac{\left\| \nabla_{\theta} \mathcal{L}_x(\theta, T) \right\|}{\left\| 
 $$
 
 ```bash
-poetry run gradient-scaling experiments/lorenz/models/dt_05/budget_based_dt_05_fixed_200 --include-init
-poetry run gradient-scaling experiments/lorenz/models/dt_05/dt_05_lm_200 --groups LM --output-dir out/
+poetry run gradient-scaling experiments/lorenz/models/dt_05/fixed_200 --include-init
+poetry run gradient-scaling experiments/lorenz/models/dt_05/lm_200 --groups LM --output-dir out/
 ```
 
 **Args:**
@@ -129,11 +129,11 @@ poetry run gradient-scaling experiments/lorenz/models/dt_05/dt_05_lm_200 --group
 
 ### Cross-Validation
 
-Evaluate fixed and adaptive models across validation horizons. The command saves a JSON file containing metadata, summaries, and raw `evaluation_records` with MSE, NRMSE, SMAPE and valid prediction times (VPT).
+Evaluate fixed and adaptive models across validation horizons. The command saves a JSON file containing metadata, summaries, and raw `evaluation_records` with MSE, NRMSE, SMAPE, and valid prediction times (VPT).
 
 ```bash
 poetry run cross-validation --model-dir experiments/lorenz/models/dt_08
-poetry run cross-validation --model-dir experiments/lorenz/models/budget_based_dt_08_vs --fixed-dir experiments/lorenz/models/budget_based_dt_08_fixed
+poetry run cross-validation --model-dir experiments/lorenz/models/dt_08/lm_budget --fixed-dir experiments/lorenz/models/dt_08/fixed_20/fixed
 poetry run cross-validation --model-dir experiments/lorenz/models/dt_08 --max-eval-T 200 --error-metric nrmse
 ```
 
@@ -170,7 +170,7 @@ The helper reads generated `budget_mse_results_*.json` files and writes both a P
 The `aggregate-mse` command plots MSEs obtained from all fixed and adaptive subdirectories.
 
 ```bash
-poetry run budget-comparison --results-dir experiments/lorenz/evaluation/budget_based --scope single 1
+poetry run budget-comparison --results-dir experiments/santafe-laser/evaluation/budget/lyapunov-mean --scope single 1
 poetry run aggregate-mse --results-dir experiments/lorenz/evaluation --scope single 1
 ```
 
@@ -240,23 +240,51 @@ poetry run gradient-heatmap --model path/to/trained/model.pt --system rossler --
 
 ## Reproducing Thesis Results
 
-In the thesis, we followed the budget-based approach, meaning that the same computational resources were used to train fixed and adaptive models.
-
-We argue that when the task of finding an optimal horizon $T$ is considered as a function of computational resources, using adaptive mechanisms yields better results than a grid search on the temporal horizon parameter (training models with fixed $T$).
-
-### Training
-
-We train fixed and four types of adaptive models with mechanisms described below.
-
-Run all budget horizons through the unified script by selecting one method:
+The models of the main experiments are trained and evaluated by one script, [`scripts/run_experiments.sh`](scripts/run_experiments.sh). By default, it runs the full grid: Lorenz, Rössler, and Lorenz-96 at the timesteps 0.05, 0.08, and 0.1; the fixed-horizon sweep and every adaptive method (LS, VS, LM, LMR, WL, ET); both training regimes (equal budget and 200 epochs); 20 seeds per group.
 
 ```bash
-./scripts/train_budget_based.sh --method fixed --output-dir experiments/lorenz/models/budget_based_dt_08_fixed
-./scripts/train_budget_based.sh --method linear-scheduler --output-dir experiments/lorenz/models/budget_based_dt_08_ls
-./scripts/train_budget_based.sh --method validation-search --output-dir experiments/lorenz/models/budget_based_dt_08_vs
-./scripts/train_budget_based.sh --method lyapunov-mean \
-  --output-dir experiments/lorenz/models/budget_based_dt_08_lm
-./scripts/train_budget_based.sh --method weighted-loss \
-  --output-dir experiments/lorenz/models/budget_based_dt_08_wl
+scripts/run_experiments.sh     # train + eval, everything
 ```
- 
+
+It uses the environment from [Setup](#setup) (`.venv/bin/python`; set `PYTHON=...` to use another interpreter).
+
+The script runs two phases, which can also be called on their own:
+
+| Phase   | What it does                                                                          | Output                                       |
+|---------|---------------------------------------------------------------------------------------|----------------------------------------------|
+| `train` | trains every model of the selected grid                                               | `experiments/<system>/models/dt_<D>/...`     |
+| `eval`  | cross-validation at T_val = 1..10 and 100-step rollouts (500 for Rössler) for the VPT | `experiments/<system>/evaluation/dt_<D>/...` |
+
+Every option narrows the grid:
+
+```bash
+scripts/run_experiments.sh --systems lorenz --dt 0.08   # one system and timestep
+scripts/run_experiments.sh --methods "fixed lm et"      # only some methods, one regime
+scripts/run_experiments.sh --seeds 5 --jobs 4           # fewer seeds, fewer parallel jobs
+scripts/run_experiments.sh --dry-run                    # print the commands, run nothing
+scripts/run_experiments.sh eval                         # only evaluate existing models
+```
+
+| Option      | Values (default: all)      |
+|-------------|----------------------------|
+| `--systems` | `lorenz rossler lorenz96`  |
+| `--dt`      | `0.05 0.08 0.1`            |
+| `--methods` | `fixed ls vs lm lmr wl et` |
+| `--regimes` | `budget 200`               |
+| `--seeds`   | `20`                       |
+| `--jobs`    | `8` parallel jobs          |
+
+The script is resumable: existing models and evaluation results are skipped. The log of every job is written next to its output.
+
+### Training regimes
+
+- **Equal budget.** The reference is the fixed-horizon sweep T = 1..10 at 20 epochs per horizon (`fixed_20`). LM and ET are trained with `--budget-based --epochs-per-T 20`, which stops training once they have used the rollout steps of that sweep (`lm_budget`, `et_budget`).
+- **200 epochs.** Fixed models T = 1..10 (`fixed_200`) and every adaptive method (`<method>_200`) are trained for 200 epochs.
+
+Each group lives in `experiments/<system>/models/dt_<D>/<group>`, and its evaluation results in `experiments/<system>/evaluation/dt_<D>/<group>`.
+
+ET derives its tolerance from the finite-size Lyapunov exponent (`--tolerance-from-fsle`), which is computed once and cached.
+
+### Not covered
+
+- The **Santa Fe laser** and the **5×5 Rössler network** (`experiments/rossler/small`, `train-mlp --small`) are trained with `train-mlp` directly (see [Santa Fe laser benchmark](#santa-fe-laser-benchmark)).

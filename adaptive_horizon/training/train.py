@@ -427,13 +427,17 @@ def train(
     return train_losses, val_losses
 
 
+class BudgetExceededError(ValueError):
+    """A method's precomputation costs more than the whole training budget."""
+
+
 def charge_score_cost(rollout_steps_budget, budget_metadata, score_flops, system):
     """Deduct the predictability-score (FTLE) cost from a rollout-step budget."""
     step_flops = rollout_step_flops(system)
     score_steps = math.ceil(score_flops / step_flops)
     remaining = rollout_steps_budget - score_steps
     if remaining <= 0:
-        raise ValueError(
+        raise BudgetExceededError(
             f"The FTLE scores cost {score_steps} rollout steps, more than the "
             f"fixed-sweep budget of {rollout_steps_budget}; raise --epochs-per-T "
             "or --max-T"
@@ -735,6 +739,14 @@ def train_adaptive_models(
 
 
 def main():
+    """Train; skip the adaptive models if their budget cannot be met."""
+    try:
+        train_from_args()
+    except BudgetExceededError as error:
+        print(f"\nSkipped, no adaptive model trained: {error}")
+
+
+def train_from_args():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--epochs",
@@ -1091,7 +1103,7 @@ def main():
                 )
                 rollout_steps_budget = sweep_steps - fsle_steps
                 if rollout_steps_budget <= 0:
-                    parser.error(
+                    raise BudgetExceededError(
                         f"The FSLE costs {fsle_steps} rollout steps, more than the "
                         f"fixed-sweep budget of {sweep_steps}; raise --epochs-per-T "
                         "or --max-T, or pass --tolerance/--growth"
