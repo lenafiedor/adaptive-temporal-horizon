@@ -177,7 +177,7 @@ def plot_lorenz_with_crossings(
     ax.view_init(elev=20, azim=-60)
     ax.set_box_aspect(None, zoom=0.88)
     style_axes_3d(ax)
-    ax.set_title("Lorenz-63 attractor", fontsize=8, color=INK, y=0.92)
+    ax.set_title("(a) Lorenz-63 attractor", fontsize=8, color=INK, y=0.92)
 
     # (b) x coordinate over time
     ax = fig.add_subplot(grid[1])
@@ -200,7 +200,7 @@ def plot_lorenz_with_crossings(
     ax.set_xlim(0, window_time)
     ax.set_xlabel("Time $\\tau$ (from window start)", fontsize=7, color=INK_2)
     ax.set_ylabel("$x$", fontsize=7, color=INK_2)
-    ax.set_title("Wing crossings and laps", fontsize=8, color=INK, loc="left")
+    ax.set_title("(b) Wing crossings and laps", fontsize=8, color=INK, loc="left")
 
     # (c) lap duration distribution
     ax = fig.add_subplot(grid[2])
@@ -222,7 +222,7 @@ def plot_lorenz_with_crossings(
     style_axes(ax)
     ax.set_xlabel("Lap duration $\\tau$", fontsize=7, color=INK_2)
     ax.set_ylabel("Density", fontsize=7, color=INK_2)
-    ax.set_title(f"{len(durations)} laps", fontsize=8, color=INK, loc="left")
+    ax.set_title(f"(c) {len(durations)} laps", fontsize=8, color=INK, loc="left")
 
     handles = [
         plt.Line2D(

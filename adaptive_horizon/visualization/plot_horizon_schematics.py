@@ -209,12 +209,14 @@ def draw_vs(ax, vs, ylabel=True, annotate=True):
         ax.text(
             (end + EPOCHS) / 2,
             0.35,
-            "train at $T^*$",
+            "train at $T_{\\mathrm{VS}}$",
             fontsize=SMALL,
             color=GREEN,
             ha="center",
         )
-    ax.text(end + 3, sel + 0.4, f"$T^*={sel}$", fontsize=SMALL, color=GREEN)
+    ax.text(
+        end + 3, sel + 0.4, f"$T_{{\\mathrm{{VS}}}}={sel}$", fontsize=SMALL, color=GREEN
+    )
     horizon_axes(ax, "(b) Validation search (VS)", ylabel=ylabel)
 
 
@@ -277,7 +279,7 @@ def draw_et(ax, et, ylabel=True):
     ax.text(
         len(et) * 0.97,
         1.6,
-        "mean $\\bar t^*$\n(band: 10–90% of samples)",
+        "mean $\\bar T_{\\mathrm{ET}}$\n(band: 10–90% of samples)",
         fontsize=SMALL,
         color=INK_2,
         ha="right",
@@ -313,11 +315,11 @@ def fig_vs(vs):
         1,
         figsize=(TEXT_WIDTH, 3.3),
         sharex=True,
-        gridspec_kw={"height_ratios": [1.1, 1], "hspace": 0.12},
+        gridspec_kw={"height_ratios": [1.1, 1], "hspace": 0.3},
     )
     draw_vs(ax1, vs)
     ax1.set_xlabel("")
-    ax1.set_title("", loc="left")
+    ax1.set_title("(a) training horizon", fontsize=LABEL + 1, color=INK, loc="left")
     ax2.plot(np.arange(1, EPOCHS + 1), scores, color=INK_2, lw=0.9)
     for ep, t, s in cands:
         ax2.axvline(ep, color=GRID, lw=0.6, zorder=0)
@@ -337,7 +339,7 @@ def fig_vs(vs):
     ax2.text(
         (end + EPOCHS) / 2,
         0.5 * (np.nanmax(scores) + np.nanmin(scores)),
-        "restore best\ncandidate,\ncontinue at $T^*$",
+        "restore best\ncandidate,\ncontinue at $T_{\\mathrm{VS}}$",
         fontsize=SMALL,
         color=GREEN,
         ha="center",
@@ -349,7 +351,10 @@ def fig_vs(vs):
         "val. MSE ($T_{\\mathrm{val}}=10$,\nsmoothed)", fontsize=LABEL, color=INK_2
     )
     ax2.set_yticks([])
-    fig.subplots_adjust(left=0.11, right=0.99, top=0.97, bottom=0.12)
+    ax2.set_title(
+        "(b) smoothed validation score", fontsize=LABEL + 1, color=INK, loc="left"
+    )
+    fig.subplots_adjust(left=0.11, right=0.99, top=0.93, bottom=0.12)
     return fig
 
 
@@ -365,8 +370,17 @@ def fig_lm():
     m = np.arange(n)
 
     fig, axes = plt.subplots(
-        3, 1, figsize=(TEXT_WIDTH, 3.6), sharex=True, gridspec_kw={"hspace": 0.18}
+        3, 1, figsize=(TEXT_WIDTH, 4.0), sharex=True, gridspec_kw={"hspace": 0.4}
     )
+    for ax, title in zip(
+        axes,
+        (
+            "(a) FTLE along the training trajectory",
+            "(b) LM horizons",
+            "(c) LMR horizons",
+        ),
+    ):
+        ax.set_title(title, fontsize=LABEL + 1, color=INK, loc="left")
     ax = axes[0]
     ax.plot(m, ftle, color=RED, lw=1.0)
     mu = ref.mean()
@@ -412,7 +426,7 @@ def fig_lm():
         fontsize=LABEL,
         color=INK_2,
     )
-    fig.subplots_adjust(left=0.13, right=0.99, top=0.97, bottom=0.12)
+    fig.subplots_adjust(left=0.13, right=0.99, top=0.94, bottom=0.11)
     return fig
 
 
@@ -436,7 +450,7 @@ def fig_wl():
     ax1.set_xticks(j)
     ax1.set_ylim(0, 1.05)
     ax1.set_xlabel("rollout step $j$", fontsize=LABEL, color=INK_2)
-    ax1.set_ylabel("step weight (unnormalised)", fontsize=LABEL, color=INK_2)
+    ax1.set_ylabel("step weight (unnormalized)", fontsize=LABEL, color=INK_2)
     ax1.set_xlim(0.7, 5.9)
     ax1.legend(
         fontsize=SMALL, frameon=False, loc="center right", bbox_to_anchor=(1.0, 0.42)
@@ -468,7 +482,7 @@ def fig_wl():
     )
     ax2.set_ylabel("rollout step $j$", fontsize=LABEL, color=INK_2)
     ax2.tick_params(colors=INK_2, labelsize=7)
-    ax2.set_title("(b) normalised weights", fontsize=LABEL + 1, loc="left")
+    ax2.set_title("(b) normalized weights", fontsize=LABEL + 1, loc="left")
     cb = fig.colorbar(im, ax=ax2, pad=0.02)
     cb.ax.tick_params(labelsize=SMALL)
     cb.outline.set_visible(False)
@@ -493,7 +507,7 @@ def fig_et(et):
             color=c,
             lw=1.2,
             ms=3,
-            label=f"epoch {epoch}: $t^*={t_star}$",
+            label=f"epoch {epoch}: $T_{{\\mathrm{{ET}},m}}={t_star}$",
         )
     ax1.axhline(ET_TOL, color=INK_2, lw=0.8, ls="--")
     ax1.text(1.1, ET_TOL + 0.05, "tolerance $\\theta$", fontsize=SMALL, color=INK_2)
