@@ -115,12 +115,6 @@ def ftle_series(n=240, seed=1):
 WL_FTLE_SCALE = 3.0
 
 
-def lm_horizons(ftle):
-    T_l = max(1, T_BASE - config.SPREAD)
-    T_h = min(T_BASE + config.SPREAD, T_MAX)
-    return mean_horizon(ftle, T_BASE, T_l, T_h), T_l, T_h
-
-
 def wl_weights(ftle, T=T_BASE, dt=DT):
     """Unnormalized WL step weights (before the per-sample normalization)."""
     taus = np.arange(1, T + 1)

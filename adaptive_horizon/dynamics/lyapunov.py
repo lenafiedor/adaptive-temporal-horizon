@@ -37,7 +37,7 @@ def lyapunov_center_horizon(lambda_estimate, dt, fraction, max_T, min_T=1):
 def mean_horizon(lambda_max, base_T, min_T, max_T, invert=False, mean=None, std=None):
     """Map standardized Lyapunov exponents to horizons around the base horizon.
 
-    By default uns table (high-FTLE) states get shorter horizons; ``invert``
+    By default unstable (high-FTLE) states get shorter horizons; ``invert``
     gives them longer ones instead.
     """
     lambda_mean = float(np.mean(lambda_max)) if mean is None else float(mean)

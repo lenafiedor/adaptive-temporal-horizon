@@ -205,7 +205,7 @@ def train(
             uses the same model, so this is proportional to training FLOPs.
 
     Returns:
-        losses: List of training_results losses
+        losses: List of training losses
         val_losses: List of validation losses
     """
     train_losses = []

@@ -1,11 +1,12 @@
 import math
+from typing import Any
 
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
 from adaptive_horizon.data.dataset import TrajectoryDataset
 from adaptive_horizon.model.mlp import MLP, MLPConfig
-from adaptive_horizon.training.methods import LYAPUNOV_MEAN
+from adaptive_horizon.training.methods import LYAPUNOV_MEAN, VALIDATION_SEARCH
 from adaptive_horizon.training.train import train
 from adaptive_horizon.training.utils import (
     find_fixed_models,
@@ -109,6 +110,32 @@ def test_rollout_step_budget_stops_training_within_budget():
         "epochs_ran": 3,
         "stopped_by_rollout_steps": True,
     }
+
+
+def test_validation_search_stays_within_rollout_step_budget():
+    n_samples, T_max, epochs_per_T = 64, 10, 20
+    dataset = TensorDataset(torch.randn(n_samples, 3), torch.randn(n_samples, T_max, 3))
+    loader = DataLoader(dataset, batch_size=32, shuffle=False)
+    budget = epochs_per_T * n_samples * sum(range(1, T_max + 1))
+    model = MLP(MLPConfig(3, 3, [10, 10, 10], residual_connections=True, k=1), 0)
+    metadata: dict[str, Any] = {"adaptive": {}}
+
+    train(
+        model,
+        loader,
+        loader,
+        torch.optim.Adam(model.parameters()),
+        epochs=math.inf,
+        T=T_max,
+        adaptive=True,
+        adaptive_method=VALIDATION_SEARCH,
+        metadata=metadata,
+        max_rollout_steps=budget,
+    )
+
+    assert metadata["rollout_steps"] <= budget
+    assert metadata["rollout_steps_budget_result"]["stopped_by_rollout_steps"]
+    assert metadata["selection"]["selected_T"] is not None
 
 
 def test_charge_score_cost_deducts_ftle_rollout_steps():

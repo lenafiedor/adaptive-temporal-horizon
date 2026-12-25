@@ -1,18 +1,17 @@
-[tool.poetry]
+[project]
 name = "adaptive-temporal-horizon"
 version = "0.1.0"
 description = "Adaptive temporal horizon for chaotic systems prediction"
-authors = ["Lena Fiedor"]
+authors = [{ name = "Lena Fiedor" }]
 readme = "README.md"
-packages = [{include = "adaptive_horizon"}]
+requires-python = "==3.13.*"
+dependencies = [
+    "torch>=2.0,<3.0",
+    "numpy>=1.26,<3.0",
+    "matplotlib>=3.7,<4.0",
+]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-torch = "^2.0"
-numpy = "^1.24"
-matplotlib = "^3.7"
-
-[tool.poetry.scripts]
+[project.scripts]
 train-mlp = "adaptive_horizon.training.train:main"
 gradient-scaling = "adaptive_horizon.evaluation.gradient_scaling:main"
 cross-validation = "adaptive_horizon.evaluation.cross_validation:main"
@@ -23,26 +22,22 @@ budget-comparison = "adaptive_horizon.visualization.plot_budget_resources:main"
 aggregate-mse = "adaptive_horizon.visualization.plot_aggregate_mse:main"
 optimal-horizon = "adaptive_horizon.visualization.plot_optimal_horizon:main"
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1,<10.0.0",
+    "ruff>=0.16.10,<0.17.0",
+]
 
-[tool.uv]
-default-groups = ["dev", "runtime"]
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "adaptive_horizon"
+module-root = ""
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py313"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-
-[dependency-groups]
-runtime = [
-    "torch (>=2.0,<3.0)",
-    "numpy (>=1.26,<3.0)",
-    "matplotlib (>=3.7,<4.0)",
-]
-dev = [
-    "pytest (>=9.1.1,<10.0.0)",
-    "ruff (>=0.16.10,<0.17.0)",
-]

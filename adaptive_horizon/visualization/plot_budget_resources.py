@@ -1,6 +1,5 @@
 import argparse
 import csv
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -165,7 +164,7 @@ def plot_comparisons(comparisons, metric, eval_scope, output_path):
 def default_output_path(results_dir, metric, eval_scope, comparisons):
     stamp = timestamp()
     dt_values = {
-        json.loads(comparison.source_path.read_text()).get("metadata", {}).get("dt")
+        load_payload(comparison.source_path).get("metadata", {}).get("dt")
         for comparison in comparisons
     }
     dt_part = ""

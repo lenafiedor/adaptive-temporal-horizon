@@ -45,10 +45,8 @@ def get_dt_from_model_dir(model_dir: Path):
     return None
 
 
-def load_model(model_path):
-    checkpoint = torch.load(model_path, weights_only=False)
-    state_dict = checkpoint["model_state_dict"]
-
+def build_model(checkpoint, seed=config.RANDOM_SEED):
+    """A freshly initialized model with the checkpoint's architecture."""
     cfg = checkpoint["config"]
     mlp_config = MLPConfig(
         input_size=cfg["input_size"],
@@ -60,16 +58,28 @@ def load_model(model_path):
         activation=nn.ReLU(),
     )
 
-    model = MLP(mlp_config, random_seed=config.RANDOM_SEED)
-    model.load_state_dict(state_dict)
+    model = MLP(mlp_config, random_seed=int(seed))
     model.eval()
+    return model
 
+
+def load_model(model_path):
+    checkpoint = torch.load(model_path, weights_only=False)
+    model = build_model(checkpoint)
+    model.load_state_dict(checkpoint["model_state_dict"])
     return model, checkpoint
 
 
 def get_checkpoint_normalization_stats(checkpoint):
     metadata = checkpoint.get("metadata", {})
     return metadata.get("normalization_stats")
+
+
+def normalization_key(stats):
+    """Hashable key of normalization stats, for caching evaluation loaders."""
+    if stats is None:
+        return None
+    return tuple(tuple(float(v) for v in stats[name]) for name in ("mean", "std"))
 
 
 def save_cross_validation_results(

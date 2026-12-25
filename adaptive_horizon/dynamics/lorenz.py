@@ -1,7 +1,5 @@
 import numpy as np
 
-from adaptive_horizon.dynamics.integrators import rk4_step
-
 LORENZ_PARAMETERS = {"sigma": 10, "rho": 28, "beta": 8 / 3}
 
 
@@ -38,26 +36,3 @@ def sample_lorenz_initial_state(rng=None):
         ],
         dtype=np.float64,
     )
-
-
-def simulate_lorenz(
-    initial_state=None,
-    dt=0.01,
-    steps=10000,
-    burn_in=0,
-    sigma=LORENZ_PARAMETERS["sigma"],
-    rho=LORENZ_PARAMETERS["rho"],
-    beta=LORENZ_PARAMETERS["beta"],
-):
-    """Simulate a Lorenz trajectory and discard an optional transient burn-in."""
-    if initial_state is None:
-        initial_state = np.array([1.0, 1.0, 1.0])
-
-    states = [initial_state]
-    current_state = np.array(initial_state)
-
-    for _ in range(steps + burn_in):
-        current_state = rk4_step(lorenz_f, current_state, dt, sigma, rho, beta)
-        states.append(current_state)
-
-    return states[burn_in:]

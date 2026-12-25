@@ -10,10 +10,11 @@ from adaptive_horizon import config
 from adaptive_horizon.data.dataset import make_val_loader
 from adaptive_horizon.dynamics.systems import SYSTEM_CHOICES
 from adaptive_horizon.evaluation.utils import (
+    build_model,
     get_checkpoint_normalization_stats,
     load_model,
+    normalization_key,
 )
-from adaptive_horizon.model.mlp import MLP, MLPConfig
 from adaptive_horizon.training.loss import compute_g_T
 from adaptive_horizon.training.methods import adaptive_method_abbreviation
 from adaptive_horizon.training.utils import find_fixed_models
@@ -37,21 +38,6 @@ def find_models(model_dir):
         )
         models.append((path, (method or "adaptive").upper(), checkpoint.get("seed")))
     return models
-
-
-def initial_model(checkpoint, seed):
-    cfg = checkpoint["config"]
-    mlp_config = MLPConfig(
-        input_size=cfg["input_size"],
-        output_size=cfg["output_size"],
-        layer_widths=cfg["layer_widths"],
-        residual_connections=cfg["residual_connections"],
-        k=cfg.get("k"),
-        activation=torch.nn.ReLU(),
-    )
-    model = MLP(mlp_config, random_seed=int(seed))
-    model.eval()
-    return model
 
 
 def bootstrap_median_ci(values, rng, n_boot=N_BOOT):
@@ -114,11 +100,7 @@ def aggregate_gradient_scaling(
         dt, system_name = model_dt, model_system
 
         stats = get_checkpoint_normalization_stats(checkpoint)
-        key = None
-        if stats is not None:
-            key = tuple(
-                tuple(float(v) for v in stats[name]) for name in ("mean", "std")
-            )
+        key = normalization_key(stats)
         if key not in loaders:
             loaders[key] = make_val_loader(
                 system_name, dt, max_T, normalization_stats=stats
@@ -138,7 +120,7 @@ def aggregate_gradient_scaling(
 
         if include_init and seed not in init_seeds_done:
             init_seeds_done.add(seed)
-            init = initial_model(checkpoint, seed).to(device)
+            init = build_model(checkpoint, seed).to(device)
             init.normalization_stats = getattr(model, "normalization_stats", None)
             g0 = compute_g_T(init, loader, T_vals, device=device)
             records.append(

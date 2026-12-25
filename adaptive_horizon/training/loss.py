@@ -154,9 +154,6 @@ def lle_weighted_batch_loss(
     targets: torch.Tensor,
     lambda_scores: torch.Tensor,
     dt: float = config.DT,
-    rho: float = config.RHO,
-    temperature: float = config.TEMPERATURE,
-    floor: float = config.WEIGHT_FLOOR,
     anchor_alpha: float = config.ANCHOR_ALPHA,
 ):
     """Compute an LLE-weighted fixed-horizon autoregressive loss.
@@ -167,9 +164,6 @@ def lle_weighted_batch_loss(
         targets: (batch_size, T_max, input_size)
         lambda_scores: (batch_size,) aligned forward FTLE scores
         dt: simulation time step
-        rho: predictability budget threshold
-        temperature: sigmoid softness for the budget threshold
-        floor: minimum unnormalized rollout weight
         anchor_alpha: one-step MSE weight in the final loss
     Returns:
         float: average weighted rollout loss

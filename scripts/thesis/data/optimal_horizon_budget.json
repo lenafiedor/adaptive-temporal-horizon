@@ -1,0 +1,236 @@
+{
+ "lorenz_dt05_T1": {
+  "T_star_20": 8,
+  "T_star_200": 4,
+  "excess_200_at_T_star_20": 0.07241973296774962,
+  "seed_iqr_fixed20": [
+   5.0,
+   9.0
+  ],
+  "seed_iqr_fixed200": [
+   4.75,
+   8.0
+  ]
+ },
+ "lorenz_dt08_T1": {
+  "T_star_20": 2,
+  "T_star_200": 2,
+  "excess_200_at_T_star_20": 0.0,
+  "seed_iqr_fixed20": [
+   2.0,
+   3.0
+  ],
+  "seed_iqr_fixed200": [
+   2.0,
+   4.0
+  ]
+ },
+ "lorenz_dt1_T1": {
+  "T_star_20": 3,
+  "T_star_200": 4,
+  "excess_200_at_T_star_20": 0.008205732695336199,
+  "seed_iqr_fixed20": [
+   2.0,
+   3.0
+  ],
+  "seed_iqr_fixed200": [
+   3.0,
+   4.0
+  ]
+ },
+ "lorenz96_dt05_T1": {
+  "T_star_20": 5,
+  "T_star_200": 6,
+  "excess_200_at_T_star_20": 0.04544092997873106,
+  "seed_iqr_fixed20": [
+   4.0,
+   5.25
+  ],
+  "seed_iqr_fixed200": [
+   6.0,
+   7.25
+  ]
+ },
+ "lorenz96_dt08_T1": {
+  "T_star_20": 4,
+  "T_star_200": 4,
+  "excess_200_at_T_star_20": 0.0,
+  "seed_iqr_fixed20": [
+   3.0,
+   4.0
+  ],
+  "seed_iqr_fixed200": [
+   4.0,
+   5.0
+  ]
+ },
+ "lorenz96_dt1_T1": {
+  "T_star_20": 3,
+  "T_star_200": 3,
+  "excess_200_at_T_star_20": 0.0,
+  "seed_iqr_fixed20": [
+   3.0,
+   3.0
+  ],
+  "seed_iqr_fixed200": [
+   3.0,
+   4.0
+  ]
+ },
+ "rossler_dt05_T1": {
+  "T_star_20": 7,
+  "T_star_200": 4,
+  "excess_200_at_T_star_20": 0.044925244153213084,
+  "seed_iqr_fixed20": [
+   4.0,
+   8.0
+  ],
+  "seed_iqr_fixed200": [
+   4.0,
+   10.0
+  ]
+ },
+ "rossler_dt08_T1": {
+  "T_star_20": 8,
+  "T_star_200": 3,
+  "excess_200_at_T_star_20": 0.03188003487400337,
+  "seed_iqr_fixed20": [
+   5.75,
+   9.25
+  ],
+  "seed_iqr_fixed200": [
+   3.0,
+   5.25
+  ]
+ },
+ "rossler_dt1_T1": {
+  "T_star_20": 9,
+  "T_star_200": 3,
+  "excess_200_at_T_star_20": 0.020234291252177794,
+  "seed_iqr_fixed20": [
+   6.0,
+   9.0
+  ],
+  "seed_iqr_fixed200": [
+   3.0,
+   9.0
+  ]
+ },
+ "lorenz_dt05_all": {
+  "T_star_20": 7,
+  "T_star_200": 8,
+  "excess_200_at_T_star_20": 0.04985431644273519,
+  "seed_iqr_fixed20": [
+   6.75,
+   8.0
+  ],
+  "seed_iqr_fixed200": [
+   7.0,
+   9.0
+  ]
+ },
+ "lorenz_dt08_all": {
+  "T_star_20": 5,
+  "T_star_200": 6,
+  "excess_200_at_T_star_20": 0.1588065106061014,
+  "seed_iqr_fixed20": [
+   4.0,
+   6.0
+  ],
+  "seed_iqr_fixed200": [
+   5.0,
+   6.0
+  ]
+ },
+ "lorenz_dt1_all": {
+  "T_star_20": 4,
+  "T_star_200": 6,
+  "excess_200_at_T_star_20": 0.019259509360878946,
+  "seed_iqr_fixed20": [
+   4.0,
+   5.0
+  ],
+  "seed_iqr_fixed200": [
+   4.0,
+   6.0
+  ]
+ },
+ "lorenz96_dt05_all": {
+  "T_star_20": 5,
+  "T_star_200": 7,
+  "excess_200_at_T_star_20": 0.08951685954725352,
+  "seed_iqr_fixed20": [
+   5.0,
+   6.0
+  ],
+  "seed_iqr_fixed200": [
+   6.75,
+   9.0
+  ]
+ },
+ "lorenz96_dt08_all": {
+  "T_star_20": 4,
+  "T_star_200": 5,
+  "excess_200_at_T_star_20": 0.0804619142002323,
+  "seed_iqr_fixed20": [
+   4.0,
+   5.0
+  ],
+  "seed_iqr_fixed200": [
+   4.0,
+   6.0
+  ]
+ },
+ "lorenz96_dt1_all": {
+  "T_star_20": 4,
+  "T_star_200": 4,
+  "excess_200_at_T_star_20": 0.0,
+  "seed_iqr_fixed20": [
+   3.75,
+   4.0
+  ],
+  "seed_iqr_fixed200": [
+   4.0,
+   5.0
+  ]
+ },
+ "rossler_dt05_all": {
+  "T_star_20": 9,
+  "T_star_200": 10,
+  "excess_200_at_T_star_20": 0.044178832894127495,
+  "seed_iqr_fixed20": [
+   7.0,
+   9.0
+  ],
+  "seed_iqr_fixed200": [
+   7.75,
+   10.0
+  ]
+ },
+ "rossler_dt08_all": {
+  "T_star_20": 8,
+  "T_star_200": 10,
+  "excess_200_at_T_star_20": 0.03141928846316433,
+  "seed_iqr_fixed20": [
+   8.0,
+   10.0
+  ],
+  "seed_iqr_fixed200": [
+   8.0,
+   10.0
+  ]
+ },
+ "rossler_dt1_all": {
+  "T_star_20": 7,
+  "T_star_200": 10,
+  "excess_200_at_T_star_20": 0.043762789126992496,
+  "seed_iqr_fixed20": [
+   7.0,
+   9.0
+  ],
+  "seed_iqr_fixed200": [
+   8.75,
+   10.0
+  ]
+ }
+}

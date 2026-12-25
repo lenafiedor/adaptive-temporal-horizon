@@ -63,28 +63,25 @@ def get_trajectory(
         trajectory = bundle["trajectory"]
         trajectory = trajectory.float()
 
-        if isinstance(bundle, dict):
-            saved_steps = int(bundle.get("steps", len(trajectory) - 1))
-            saved_burn_in = int(bundle.get("burn_in", burn_in))
-            saved_seed = int(bundle.get("seed", seed))
-            saved_dt = float(bundle.get("dt", dt))
-            saved_integration_dt = float(bundle.get("integration_dt", saved_dt))
-            saved_system = bundle.get("system", DEFAULT_SYSTEM)
-            saved_parameters = bundle.get("system_parameters", {})
-            metadata_matches = (
-                saved_steps >= steps
-                and saved_burn_in == int(burn_in)
-                and saved_seed == int(seed)
-                and np.isclose(saved_dt, dt)
-                and np.isclose(saved_integration_dt, integration_dt)
-                and saved_system == system.name
-                and saved_parameters == dict(system.parameters)
-            )
-            if metadata_matches:
-                return trajectory[: steps + 1]
-            print("Cached trajectory metadata does not match; regenerating")
-        elif len(trajectory) >= steps + 1:
+        saved_steps = int(bundle.get("steps", len(trajectory) - 1))
+        saved_burn_in = int(bundle.get("burn_in", burn_in))
+        saved_seed = int(bundle.get("seed", seed))
+        saved_dt = float(bundle.get("dt", dt))
+        saved_integration_dt = float(bundle.get("integration_dt", saved_dt))
+        saved_system = bundle.get("system", DEFAULT_SYSTEM)
+        saved_parameters = bundle.get("system_parameters", {})
+        metadata_matches = (
+            saved_steps >= steps
+            and saved_burn_in == int(burn_in)
+            and saved_seed == int(seed)
+            and np.isclose(saved_dt, dt)
+            and np.isclose(saved_integration_dt, integration_dt)
+            and saved_system == system.name
+            and saved_parameters == dict(system.parameters)
+        )
+        if metadata_matches:
             return trajectory[: steps + 1]
+        print("Cached trajectory metadata does not match; regenerating")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)

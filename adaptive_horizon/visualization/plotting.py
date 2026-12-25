@@ -13,16 +13,6 @@ COLOR_TRAIN = "#8B87B0"
 COLOR_EVAL = "#A0BAB5"
 
 
-def plot_bounds(centers, lower_errors, upper_errors):
-    centers_array = np.asarray(centers, dtype=np.float64)
-    lower_array = np.asarray(lower_errors, dtype=np.float64)
-    upper_array = np.asarray(upper_errors, dtype=np.float64)
-    lower_bound = np.maximum(centers_array - lower_array, 0.0)
-    upper_bound = centers_array + upper_array
-
-    return centers_array, lower_bound, upper_bound
-
-
 def save_losses(
     train_losses: torch.Tensor,
     val_losses: torch.Tensor,
@@ -220,12 +210,6 @@ def plot_gradient_history(
     return save_path
 
 
-def summarize_values(values):
-    median = float(np.median(values))
-    half_width = 1.96 * (float(np.std(values)) / np.sqrt(len(values)))
-    return median, half_width, half_width, "median +/- 95% CI"
-
-
 def plot_mse(
     summary,
     save_dir,
@@ -380,48 +364,6 @@ def plot_vpt(summary, save_dir, dt, lyapunov_exponent, metric="median"):
         f"vpt_dt_{format_dt(dt)}_{metric}_{timestamp()}.png",
         save_dir,
     )
-
-
-def plot_paired_deltas(
-    deltas,
-    val_Ts,
-    dt,
-    save_dir,
-    max_train_T,
-    budget_based=False,
-    metric="median",
-):
-    save_dir.mkdir(parents=True, exist_ok=True)
-    x = np.asarray([T * dt for T in val_Ts], dtype=np.float64)
-    centers = np.asarray(
-        [deltas["by_val_T"][str(T)][metric] for T in val_Ts], dtype=np.float64
-    )
-    margins = np.asarray(
-        [deltas["by_val_T"][str(T)]["ci95"] for T in val_Ts], dtype=np.float64
-    )
-    lows, highs = centers - margins, centers + margins
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-    ax.axhline(0.0, color="#333333", linewidth=1.0, linestyle="--", alpha=0.7)
-    ax.plot(
-        x,
-        centers,
-        color=COLOR_TRAIN,
-        linewidth=2.0,
-        marker="o",
-        label="Best fixed MSE - adaptive MSE",
-    )
-    ax.fill_between(x, lows, highs, color=COLOR_EVAL, alpha=0.35, linewidth=0)
-    ax.set_xlabel(r"Validation horizon ($\tau = T \cdot dt$)")
-    ax.set_ylabel(f"Paired MSE deltas ({metric})")
-    ax.set_title("Horizon search: validation deltas")
-    ax.legend()
-    plt.tight_layout()
-
-    prefix = "budget_" if budget_based else ""
-    stamp = timestamp()
-    filename = f"deltas_{prefix}dt_{format_dt(dt)}_T{max_train_T}_{metric}_{stamp}.png"
-    save_figure(fig, filename, save_dir)
 
 
 def plot_lyapunov_exponents(

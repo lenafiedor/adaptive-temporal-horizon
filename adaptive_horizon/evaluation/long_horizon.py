@@ -17,7 +17,6 @@ Usage:
 
 import argparse
 import json
-import math
 from pathlib import Path
 from typing import Any
 
@@ -27,12 +26,16 @@ from adaptive_horizon import config
 from adaptive_horizon.data.dataset import make_val_loader
 from adaptive_horizon.dynamics.lyapunov import compute_global_lyapunov
 from adaptive_horizon.dynamics.systems import SYSTEM_CHOICES
-from adaptive_horizon.evaluation.metrics import DEFAULT_VPT_THRESHOLDS
+from adaptive_horizon.evaluation.metrics import (
+    DEFAULT_VPT_THRESHOLDS,
+    rollout_errors,
+    valid_prediction_steps,
+)
 from adaptive_horizon.evaluation.utils import (
     get_checkpoint_normalization_stats,
     load_model,
+    normalization_key,
 )
-from adaptive_horizon.training.loss import rollout_predictions
 from adaptive_horizon.training.utils import find_fixed_models
 
 EXP = Path("experiments")
@@ -65,46 +68,27 @@ def group_paths(group, directory):
     return [(p, None, None) for p in sorted(directory.rglob("adaptive_mlp*.pt"))]
 
 
-@torch.no_grad()
 def evaluate(model, loader, max_T, thresholds, device):
     """Per-step mean MSE/NRMSE/SMAPE curves and median and mean VPT per threshold."""
-    stats = loader.dataset.normalization_stats
-    std = torch.as_tensor(stats["std"], device=device) + 1e-8
-    mean = torch.as_tensor(stats["mean"], device=device)
     sums = {
         name: torch.zeros(max_T, dtype=torch.float64)
         for name in ("mse", "nrmse", "smape")
     }
-    nrmse_rows, n = [], 0
-    model.eval()
-    for inputs, targets in loader:
-        inputs, targets = inputs.to(device), targets[:, :max_T].to(device)
-        pred = rollout_predictions(model, inputs, max_T)
-        squared = torch.nan_to_num((pred - targets).square().mean(dim=2), nan=math.inf)
-        nrmse = squared.sqrt()
-        pred_phys, target_phys = pred * std + mean, targets * std + mean
-        smape = torch.nan_to_num(
-            200
-            * (pred_phys - target_phys).abs()
-            / (pred_phys.abs() + target_phys.abs()).clamp_min(1e-8),
-            nan=200.0,
-        ).mean(dim=2)
-        sums["mse"] += squared.sum(dim=0).double().cpu()
-        sums["nrmse"] += nrmse.sum(dim=0).double().cpu()
-        sums["smape"] += smape.sum(dim=0).double().cpu()
-        nrmse_rows.append(nrmse.cpu())
-        n += len(inputs)
+    nrmse_rows = []
+    for errors in rollout_errors(model, loader, max_T, device):
+        for name, total in sums.items():
+            total += errors[name].sum(dim=0).double().cpu()
+        nrmse_rows.append(errors["nrmse"].cpu())
     nrmse = torch.cat(nrmse_rows)
     vpt = {}
     for threshold in thresholds:
-        invalid = nrmse > threshold
-        steps = torch.where(invalid.any(dim=1), invalid.int().argmax(dim=1), max_T)
+        steps = valid_prediction_steps(nrmse, threshold)
         vpt[str(threshold)] = {
-            "median": steps.double().quantile(0.5).item(),
-            "mean": steps.double().mean().item(),
+            "median": steps.quantile(0.5).item(),
+            "mean": steps.mean().item(),
             "censored_fraction": (steps == max_T).double().mean().item(),
         }
-    curves = {name: (s / n).tolist() for name, s in sums.items()}
+    curves = {name: (total / len(nrmse)).tolist() for name, total in sums.items()}
     return curves, vpt
 
 
@@ -138,7 +122,7 @@ def run(system, dt_tag, max_T, output_dir, groups, batch_size, device):
         for path, train_T, seed in todo:
             model, checkpoint = load_model(path)
             stats = get_checkpoint_normalization_stats(checkpoint)
-            key = tuple(tuple(map(float, stats[k])) for k in ("mean", "std"))
+            key = normalization_key(stats)
             if key not in loaders:
                 loaders[key] = make_val_loader(
                     system, dt, max_T, stats, batch_size=batch_size

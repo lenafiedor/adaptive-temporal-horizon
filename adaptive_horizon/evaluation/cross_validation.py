@@ -15,10 +15,12 @@ from adaptive_horizon.evaluation.metrics import (
     ERROR_METRICS,
     evaluate_metrics,
 )
+from adaptive_horizon.evaluation.results import load_payload
 from adaptive_horizon.evaluation.utils import (
     get_checkpoint_normalization_stats,
     get_dt_from_model_dir,
     load_model,
+    normalization_key,
     save_cross_validation_results,
     summarize_cross_validation,
 )
@@ -42,15 +44,6 @@ def get_fixed_paths(
 
 def get_adaptive_paths(model_dir: Path = config.MODEL_DIR) -> list[Path]:
     return sorted(model_dir.glob("adaptive_mlp*.pt"))
-
-
-def eval_loader_cache_key(normalization_stats):
-    if normalization_stats is None:
-        return None
-    return tuple(
-        tuple(float(value) for value in normalization_stats[name])
-        for name in ("mean", "std")
-    )
 
 
 OBSERVED_SIGNATURE_FIELDS = (
@@ -113,7 +106,7 @@ def cross_validate_models(
             )
         normalization_stats = get_checkpoint_normalization_stats(checkpoint)
         checkpoint_system = checkpoint.get("metadata", {}).get("system") or system_name
-        key = (checkpoint_system, eval_loader_cache_key(normalization_stats))
+        key = (checkpoint_system, normalization_key(normalization_stats))
         if checkpoint_system == SANTAFE:
             # All compared models must share data, splits and history windows.
             metadata = observed_metadata(checkpoint)
@@ -197,16 +190,6 @@ def cross_validate_models(
     return evaluation_records
 
 
-def load_cross_validation_results(cached: Path):
-    results_file = Path(cached)
-    if not results_file.exists():
-        raise FileNotFoundError(
-            f"Cached cross-validation results not found: {results_file}"
-        )
-    with results_file.open("r") as file:
-        return json.load(file)
-
-
 def reusable_fixed_records(payload, fixed_paths, fixed_dir, val_Ts, run_metadata):
     """Split fixed models into cached complete evaluations and paths to evaluate."""
     metadata = payload["metadata"]
@@ -252,7 +235,7 @@ def cross_validation(
     cached = Path(cached) if cached is not None else None
 
     if cached:
-        payload = load_cross_validation_results(cached)
+        payload = load_payload(cached)
         metadata = payload["metadata"]
         dt = float(metadata["dt"])
         output_dir = output_dir or Path(
@@ -317,7 +300,7 @@ def cross_validation(
             )
             if previous_results:
                 previous_result = previous_results[-1]
-                payload = load_cross_validation_results(previous_result)
+                payload = load_payload(previous_result)
                 cached_fixed_records, fixed_paths = reusable_fixed_records(
                     payload, fixed_paths, fixed_dir, val_Ts, run_metadata
                 )

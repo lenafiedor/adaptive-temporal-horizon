@@ -41,8 +41,8 @@ def add_scope_argument(parser: argparse.ArgumentParser):
 
 
 def load_payload(path: Path):
-    with Path(path).open("r") as f:
-        return json.load(f)
+    """Load a saved result file."""
+    return json.loads(Path(path).read_text())
 
 
 def aggregate_values(values, metric: str):

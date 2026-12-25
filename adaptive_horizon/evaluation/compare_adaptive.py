@@ -17,13 +17,9 @@ from typing import Any
 import matplotlib.pyplot as plt
 
 from adaptive_horizon.evaluation.metrics import ERROR_METRICS
+from adaptive_horizon.evaluation.results import load_payload
 from adaptive_horizon.evaluation.utils import calculate_stats
 from adaptive_horizon.utils import timestamp
-
-
-def load_results(path: Path):
-    with open(path) as f:
-        return json.load(f)
 
 
 def records_by_key(payload, model_type, error_metric):
@@ -86,8 +82,8 @@ def compare_adaptive(
     candidate_label="LMR",
     error_metric="mse",
 ):
-    baseline_payload = load_results(baseline_results)
-    candidate_payload = load_results(candidate_results)
+    baseline_payload = load_payload(baseline_results)
+    candidate_payload = load_payload(candidate_results)
     for key in ("fixed_dir", "dt", "system"):
         if baseline_payload["metadata"].get(key) != candidate_payload["metadata"].get(
             key
