@@ -51,6 +51,8 @@ def model_dirs(system, dt_tag):
         "ls": base / "ls_200",
         "vs": base / "vs_200",
         "wl": base / "wl_200",
+        "et_budget": base / "et_budget",
+        "et": base / "et_200",
     }
 
 

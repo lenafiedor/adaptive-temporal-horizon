@@ -1128,6 +1128,7 @@ def train_from_args():
             elif args.budget_based and adaptive_method in (
                 *LYAPUNOV_METHODS,
                 WEIGHTED_LOSS,
+                VALIDATION_SEARCH,
             ):
                 rollout_steps_budget = fixed_sweep_rollout_steps(
                     args.max_T, args.epochs_per_T, train_len=observed_train_len
