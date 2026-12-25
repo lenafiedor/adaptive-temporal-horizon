@@ -17,16 +17,13 @@ import glob
 import json
 import shutil
 from pathlib import Path
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
-from matplotlib.colors import (
-    BoundaryNorm,
-    LinearSegmentedColormap,
-    ListedColormap,
-    LogNorm,
-)
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -35,7 +32,6 @@ from adaptive_horizon.visualization.style import (
     HORIZON_RAMP,
     INK,
     INK_2,
-    LIGHT_VIOLET,
     METHOD_COLORS,
     MUTED,
     NEUTRAL,
@@ -113,15 +109,6 @@ def adaptive_by_eval(results):
     return np.array([e["median"] for e in results["summary"]["adaptive"]["by_eval_T"]])
 
 
-def gradient_summaries(system, d):
-    out = {}
-    for f in glob.glob(
-        str(EXP / system / "evaluation" / f"dt_{d}" / "gradient_scaling_200" / "*.json")
-    ):
-        out.update(json.loads(Path(f).read_text())["summary"])
-    return out
-
-
 NUMBERS = json.loads((DATA / "numbers.json").read_text())
 
 
@@ -165,7 +152,7 @@ def save(fig, name):
     print(f"wrote {name}")
 
 
-def grid(height, sharey="row"):
+def grid(height, sharey: bool | Literal["row"] = "row"):
     fig, axes = plt.subplots(
         3, 3, figsize=(TEXT_WIDTH, height), sharex=True, sharey=sharey
     )
@@ -237,12 +224,12 @@ def validation_curves(method=None):
     fig.tight_layout(rect=(0.03, 0.095, 1, 1))
     fig.supylabel("Median validation MSE", x=0.01, **LABEL_KW)
     fig.supxlabel("Training horizon $T$", y=0.085, **LABEL_KW)
-    cax = fig.add_axes([0.27, 0.035, 0.54, 0.015])
-    norm = BoundaryNorm(np.arange(0.5, 11.5), 10)
-    cb = fig.colorbar(
-        plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal"
-    )
+    cax = fig.add_axes((0.27, 0.035, 0.54, 0.015))
+    colors = ScalarMappable(cmap=cmap)
+    colors.set_clim(0.5, 10.5)  # one color per horizon
+    cb = fig.colorbar(colors, cax=cax, orientation="horizontal")
     cb.set_ticks(T_RANGE)
+    cb.set_ticks(np.arange(0.5, 11), minor=True)  # color boundaries
     cb.ax.tick_params(labelsize=7, colors=INK_2)
     cb.outline.set_visible(False)
     cb.set_label(r"Validation horizon $T_{\mathrm{val}}$", **LABEL_KW)
@@ -368,7 +355,9 @@ def method_curves():
 
 def _heatmap(rows, name, height):
     cmap = LinearSegmentedColormap.from_list("neutral_red", [NEUTRAL, RED])
-    norm = LogNorm(1, 4)
+    colors = ScalarMappable(cmap=cmap)
+    colors.set_norm("log")
+    colors.set_clim(1, 4)
     fig = plt.figure(figsize=(TEXT_WIDTH, height))
     scopes = [
         ("T1", r"(a) $T_{\mathrm{val}} = 1$"),
@@ -396,16 +385,15 @@ def _heatmap(rows, name, height):
                 ]
             )
             ratio = vals / vals.min(axis=0, keepdims=True)
-            ax.imshow(ratio, cmap=cmap, norm=norm, aspect="auto")
+            ax.imshow(ratio, cmap=cmap, norm="log", vmin=1, vmax=4, aspect="auto")
             for r in range(len(rows)):
                 for c in range(3):
                     best = ratio[r, c] == 1
+                    value = float(vals[r, c]) * 1e3
                     ax.text(
                         c,
                         r,
-                        f"{vals[r, c] * 1e3:.3g}"
-                        if vals[r, c] * 1e3 >= 100
-                        else f"{vals[r, c] * 1e3:#.3g}",
+                        f"{value:.3g}" if value >= 100 else f"{value:#.3g}",
                         ha="center",
                         va="center",
                         fontsize=7.5,
@@ -437,7 +425,7 @@ def _heatmap(rows, name, height):
                     color=INK,
                 )
     cax = fig.add_subplot(outer[:, 1])
-    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
+    cb = fig.colorbar(colors, cax=cax)
     ticks = [1, 2**0.5, 2, 2**1.5, 4]
     cb.set_ticks(ticks, labels=["1", "1.41", "2", "2.83", r"$\geq$4"])
     cb.ax.minorticks_off()
@@ -646,50 +634,6 @@ def vpt():
         fontsize=8,
     )
     save(fig, "vpt")
-
-
-def gradient_scaling():
-    fig, axes = grid(6.6)
-    for i, (sys_, name) in enumerate(SYSTEMS):
-        for j, (d, dt) in enumerate(DTS):
-            ax = axes[i, j]
-            g = gradient_summaries(sys_, d)
-            t_star = NUMBERS[f"{sys_}_dt{d}"]["all"]["T_star_200"]
-            series = [
-                ("INIT", "Untrained", "#9a9994", ":"),
-                ("T1", "Fixed, $T = 1$", LIGHT_VIOLET, "--"),
-                (f"T{t_star}", r"Fixed, $T = T^*_{\mathrm{all}}$", INK, "--"),
-                ("T10", "Fixed, $T = 10$", GREEN, "--"),
-                ("LM", "LM", VIOLET, "-"),
-            ]
-            for key, lab, col, ls in series:
-                s = g[key]
-                ci = np.array(s["ci"])
-                ax.fill_between(s["T"], ci[:, 0], ci[:, 1], color=col, alpha=0.15, lw=0)
-                z = 3 if key == f"T{t_star}" else 2  # stays visible when T* = 10
-                ax.plot(
-                    s["T"],
-                    s["median"],
-                    color=col,
-                    ls=ls,
-                    lw=1.6,
-                    zorder=z,
-                    marker="o" if ls != "-" else None,
-                    ms=2.5,
-                    label=lab,
-                )
-            ax.set_yscale("log")
-            panel_title(ax, name, dt)
-        axes[i, 0].set_ylabel("$g(T)$, median over seeds", **LABEL_KW)
-        for j in (1, 2):
-            axes[i, j].tick_params(labelleft=False)
-    for ax in axes[-1]:
-        ax.set_xticks([1, 4, 7, 10])
-        ax.set_xlabel("Horizon $T$ of the loss", **LABEL_KW)
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.legend(handles, labels, loc="lower center", ncol=5, frameon=False, fontsize=8)
-    save(fig, "gradient_scaling")
 
 
 FIGURES = [
