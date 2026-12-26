@@ -240,7 +240,7 @@ uv run inspect-model path/to/trained/model.pt --metadata-only
 The models of the main experiments are trained and evaluated by one script, [`scripts/run_experiments.sh`](scripts/run_experiments.sh). By default, it runs the full grid: Lorenz, Rössler, and Lorenz-96 at the timesteps 0.05, 0.08, and 0.1; the fixed-horizon sweep and every adaptive method (LS, VS, LM, LMR, WL, ET); both training regimes (equal budget and 200 epochs); 20 seeds per group.
 
 ```bash
-scripts/run_experiments.sh     # train + eval, everything
+scripts/run_experiments.sh
 ```
 
 It uses the environment from [Setup](#setup) (`.venv/bin/python`; set `PYTHON=...` to use another interpreter).
@@ -255,12 +255,12 @@ The script runs two phases, which can also be called on their own:
 Every option narrows the grid:
 
 ```bash
-scripts/run_experiments.sh --systems lorenz --dt 0.08   # one system and timestep
-scripts/run_experiments.sh --methods "fixed lm et"      # only some methods
-scripts/run_experiments.sh --regimes budget             # only one regime
-scripts/run_experiments.sh --seeds 5 --jobs 4           # fewer seeds, fewer parallel jobs
-scripts/run_experiments.sh --dry-run                    # print the commands, run nothing
-scripts/run_experiments.sh eval                         # only evaluate existing models
+scripts/run_experiments.sh --systems lorenz --dt 0.08   # One system and timestep
+scripts/run_experiments.sh --methods "fixed lm et"      # Only some methods
+scripts/run_experiments.sh --regimes budget             # Only one regime
+scripts/run_experiments.sh --seeds 5 --jobs 4           # Fewer seeds, fewer parallel jobs
+scripts/run_experiments.sh --dry-run                    # Print the commands, run nothing
+scripts/run_experiments.sh eval                         # Only evaluate existing models
 ```
 
 | Option      | Values (default: all)      |
@@ -288,11 +288,9 @@ ET derives its tolerance from the finite-size Lyapunov exponent (`--tolerance-fr
 [`scripts/thesis/`](scripts/thesis) holds the scripts behind the thesis figures and tables. They read the models and evaluations in `experiments/` and are run as modules from the repository root:
 
 ```bash
-.venv/bin/python -m scripts.thesis.make_result_tables --check   # compare with the thesis, write nothing
-.venv/bin/python -m scripts.thesis.make_thesis_figures          # writes to experiments/thesis_results/
+.venv/bin/python -m scripts.thesis.make_result_tables --check   # Compare with the thesis, write nothing
+.venv/bin/python -m scripts.thesis.make_thesis_figures          # Write to experiments/thesis_results/
 ```
-
-Most scripts write directly to `thesis/figs` or `thesis/tables`. `make_thesis_figures`, `make_santafe_results` (figure), and `plot_ftle_horizons` only do so with `--copy-to thesis/figs`, and `make_et_tolerance_table` only with `--write`.
 
 | Thesis output                                                                               | Script                                                                                                                                                                    |
 |---------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -306,10 +304,7 @@ Most scripts write directly to `thesis/figs` or `thesis/tables`. `make_thesis_fi
 | `epoch_sweep`                                                                               | `run_epoch_sweep.sh`, then `summarize_epoch_sweep`, `plot_epoch_sweep`                                                                                                    |
 | `table_uncapped`                                                                            | `run_uncapped.sh`, then `analyze_uncapped`, `make_uncapped_table`                                                                                                         |
 | `table_et_tolerance`                                                                        | `run_truncation_sweep.sh`, then `make_et_tolerance_table`                                                                                                                 |
-| FTLE diagnostics (numbers in the text)                                                      | `run_spread_sweep.sh`, then `analyze_spread_sweep`; `ftle_error_correlation --seeds 20`, `ftle_baseline_predictors`, `lle_error_correlation`, `horizon_oracle --seeds 20` |
 | horizon schematics, `lorenz_laps`                                                           | `adaptive_horizon.visualization.plot_horizon_schematics`, `adaptive_horizon.visualization.plot_crossings`                                                                 |
-
-`table_horizons` and `table_et_forcing` were compiled by hand. [`scripts/thesis/data/`](scripts/thesis/data) holds summary files that no script generates: the fixed-horizon curves and optima (`numbers.json`, `optimal_horizon_budget.json`), the valid prediction times (`vpt.json`), and the pooled results behind `table_et_forcing` (`et_forcing_pooled.json`). Update them by hand if models are retrained.
 
 ### Not covered
 

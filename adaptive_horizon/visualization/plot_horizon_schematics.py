@@ -348,7 +348,7 @@ def fig_vs(vs):
     ax2.set_title(
         "(b) smoothed validation score", fontsize=LABEL + 1, color=INK, loc="left"
     )
-    fig.subplots_adjust(left=0.11, right=0.99, top=0.93, bottom=0.12)
+    fig.subplots_adjust(left=0.11, right=0.975, top=0.93, bottom=0.12)
     return fig
 
 
