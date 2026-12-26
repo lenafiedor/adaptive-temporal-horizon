@@ -4,6 +4,87 @@ This repository contains the source code for the Master Thesis project "Adaptive
 Specifically, we implement adaptive temporal horizons for training a multi-layer perceptron (MLP) to forecast chaotic dynamical systems (Rössler, Lorenz-63, Lorenz-96) and the measured Santa Fe laser recording.
 
 
+## Reproducing Thesis Results
+
+The models of the main experiments are trained and evaluated by one script, [`scripts/run_experiments.sh`](scripts/run_experiments.sh). By default, it runs the full grid: Lorenz, Rössler, and Lorenz-96 at the timesteps 0.05, 0.08, and 0.1; the fixed-horizon sweep and every adaptive method (LS, VS, LM, LMR, WL, ET); both training regimes (equal budget and 200 epochs); 20 seeds per group.
+
+```bash
+scripts/run_experiments.sh
+```
+
+It uses the environment from [Setup](#setup) (`.venv/bin/python`; set `PYTHON=...` to use another interpreter).
+
+The script runs two phases, which can also be called on their own:
+
+| Phase   | What it does                                                                          | Output                                       |
+|---------|---------------------------------------------------------------------------------------|----------------------------------------------|
+| `train` | trains every model of the selected grid                                               | `experiments/<system>/models/dt_<D>/...`     |
+| `eval`  | cross-validation at T_val = 1..10 and 100-step rollouts (500 for Rössler) for the VPT | `experiments/<system>/evaluation/dt_<D>/...` |
+
+Every option narrows the grid:
+
+```bash
+scripts/run_experiments.sh --systems lorenz --dt 0.08   # One system and timestep
+scripts/run_experiments.sh --methods "fixed lm et"      # Only some methods
+scripts/run_experiments.sh --regimes budget             # Only one regime
+scripts/run_experiments.sh --seeds 5 --jobs 4           # Fewer seeds, fewer parallel jobs
+scripts/run_experiments.sh --dry-run                    # Print the commands, run nothing
+scripts/run_experiments.sh eval                         # Only evaluate existing models
+```
+
+| Option      | Values (default: all)      |
+|-------------|----------------------------|
+| `--systems` | `lorenz rossler lorenz96`  |
+| `--dt`      | `0.05 0.08 0.1`            |
+| `--methods` | `fixed ls vs lm lmr wl et` |
+| `--regimes` | `budget 200`               |
+| `--seeds`   | `20`                       |
+| `--jobs`    | `8` parallel jobs          |
+
+The script is resumable: existing models and evaluation results are skipped. The log of every job is written next to its output.
+
+### Training regimes
+
+- **Equal budget.** The reference is the fixed-horizon sweep T = 1..10 at 20 epochs per horizon (`fixed_20`). LM and ET are trained with `--budget-based --epochs-per-T 20`, which stops training once they have used the rollout steps of that sweep (`lm_budget`, `et_budget`).
+- **200 epochs.** Fixed models T = 1..10 (`fixed_200`) and every adaptive method (`<method>_200`) are trained for 200 epochs.
+
+Each group lives in `experiments/<system>/models/dt_<D>/<group>`, and its evaluation results in `experiments/<system>/evaluation/dt_<D>/<group>`.
+
+ET derives its tolerance from the finite-size Lyapunov exponent (`--tolerance-from-fsle`), which is computed once and cached.
+
+### Figures, tables, and supplementary experiments
+
+[`scripts/thesis/`](scripts/thesis) holds the scripts behind the thesis figures and tables. They read the models and evaluations in `experiments/` and are run as modules from the repository root:
+
+```bash
+.venv/bin/python -m scripts.thesis.make_result_tables --check   # Compare with the thesis, write nothing
+.venv/bin/python -m scripts.thesis.make_thesis_figures          # Write to experiments/thesis_results/
+```
+
+| Thesis output                                                                               | Script                                                                                                                                                                    |
+|---------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| validation curves, method curves, MSE heatmaps, optimal horizons, VPT, fixed-horizon curves | `make_thesis_figures`                                                                                                                                                     |
+| `table_lorenz`, `table_rossler`, `table_rossler_small`, `table_lorenz96`                    | `make_result_tables`                                                                                                                                                      |
+| `table_nrmse`, `table_smape`                                                                | `make_metric_tables`                                                                                                                                                      |
+| `santafe`, `table_santafe`                                                                  | `make_santafe_results`                                                                                                                                                    |
+| `lorenz_lle_heatmap`, `lorenz_lle_histogram`                                                | `plot_lle_figures`                                                                                                                                                        |
+| `lorenz_ftle_horizon_heatmap`                                                               | `plot_ftle_horizons --system lorenz --dt 0.08 --spread 1`                                                                                                                 |
+| `et_horizon`, `forecast_example`, `gamma_sensitivity`                                       | `plot_et_horizon`, `plot_forecast_example`, `plot_gamma_sensitivity`                                                                                                      |
+| `epoch_sweep`                                                                               | `run_epoch_sweep.sh`, then `summarize_epoch_sweep`, `plot_epoch_sweep`                                                                                                    |
+| `table_uncapped`                                                                            | `run_uncapped.sh`, then `analyze_uncapped`, `make_uncapped_table`                                                                                                         |
+| `table_et_tolerance`                                                                        | `run_truncation_sweep.sh`, then `make_et_tolerance_table`                                                                                                                 |
+| horizon schematics, `lorenz_laps`                                                           | `adaptive_horizon.visualization.plot_horizon_schematics`, `adaptive_horizon.visualization.plot_crossings`                                                                 |
+
+### Not covered
+
+- The **Santa Fe laser** is trained with `train-mlp` directly (see [Santa Fe laser benchmark](#santa-fe-laser-benchmark)).
+- The **5×5 Rössler network** is also trained with `train-mlp`, using the arguments of the main grid plus `--small`, for example:
+
+  ```bash
+  uv run train-mlp --system rossler --dt 0.08 --small --budget-based --epochs-per-T 20 --max-T 10 --method lyapunov-mean --output-dir experiments/rossler/small/models/dt_08/lm_budget
+  ```
+
+
 ## Requirements
 
 - Python 3.13
@@ -140,6 +221,10 @@ uv run gradient-scaling experiments/lorenz/models/dt_05/lm_200 --groups LM --out
 | `--groups`       | Only evaluate these groups, e.g., `T1 T10 LM`      | str list                            | all                                   |
 | `--output-dir`   | Where to save (and look for cached) JSON and plot  | path                                | `<eval dir>/gradient_scaling`         |
 
+Example: `g(T)` of the fixed-horizon models on Lorenz-63 (`dt = 0.08`, 200 epochs, 20 seeds), with the untrained networks for reference (`--include-init`).
+
+<img src="docs/images/gradient_scaling.png" alt="Gradient scaling ratio g(T) against the loss horizon T" width="600">
+
 ### Cross-Validation
 
 Evaluate the adaptive models of one group, and the fixed models they are compared with, across validation horizons. The command saves a JSON file containing metadata, summaries, and raw `evaluation_records` with MSE, NRMSE, SMAPE, and valid prediction times (VPT).
@@ -175,14 +260,9 @@ NRMSE and SMAPE weight every forecast starting point equally and are averaged ov
 
 The **valid prediction time** of one forecast is the number of steps before its NRMSE first **exceeds** a threshold $\varepsilon$ (zero if the first prediction fails), as in [Vlachas et al. (2020)](https://doi.org/10.1016/j.neunet.2020.02.016). Several thresholds are evaluated so conclusions can be checked for threshold sensitivity; $\varepsilon = 0.5$ is a common choice.
 
-### Optimal Horizon by Epoch Budget
+Example: validation MSE of the fixed-horizon models (solid) and the budget-matched LM models (dashed) on Lorenz-63 (`dt = 0.08`). Each color is one validation horizon.
 
-Plot the fixed training horizon with the lowest cross-validation MSE for each epoch budget. The command reads the cross-validation JSON files directly inside `--results-dir`, one per epoch budget, so evaluate every budget into the same directory first (`--output-dir` of `cross-validation`):
-
-```bash
-uv run optimal-horizon --results-dir path/to/results
-uv run optimal-horizon --results-dir path/to/results --scope single 1
-```
+<img src="docs/images/cross_validation.png" alt="Validation MSE against the training horizon for each validation horizon" width="700">
 
 ### Lyapunov Exponents
 
@@ -202,6 +282,10 @@ uv run compute-lyapunov --system rossler --mode local --plot
 | `--system`     | Dynamical system to analyze         | `lorenz` \| `rossler` \| `lorenz96` | `config.DEFAULT_SYSTEM`   |
 | `--dt`         | Time step for the system simulation | float                               | 0.01                      |
 | `--steps`      | Trajectory length                   | int                                 | `config.SIMULATION_STEPS` |
+
+Example: Lorenz-63 attractor colored by its local Lyapunov exponents (`--mode local --plot`).
+
+<img src="docs/images/lyapunov_heatmap.png" alt="Lorenz attractor colored by the three local Lyapunov exponents" width="900">
 
 ### Gradient Heatmap
 
@@ -225,6 +309,10 @@ uv run gradient-heatmap --model path/to/trained/model.pt --dt 0.08 --system ross
 | `--microbatch-size` | Samples per local gradient-scaling estimate    | int                                 | 5                         |
 | `--regenerate`      | Regenerate the cached diagnostic trajectory    | true \| false                       | false                     |
 
+Example: local `g(T)` at `T = 10` along a Lorenz-63 trajectory, for a model trained with `T = 10` at `dt = 0.08`. A short trajectory (`--steps 1000`) keeps the individual orbits visible.
+
+<img src="docs/images/gradient_heatmap.png" alt="Lorenz attractor colored by local gradient scaling" width="600">
+
 ### Inspect a Model
 
 Print the configuration, metadata, and parameter shapes saved in a checkpoint:
@@ -233,84 +321,3 @@ Print the configuration, metadata, and parameter shapes saved in a checkpoint:
 uv run inspect-model path/to/trained/model.pt
 uv run inspect-model path/to/trained/model.pt --metadata-only
 ```
-
-
-## Reproducing Thesis Results
-
-The models of the main experiments are trained and evaluated by one script, [`scripts/run_experiments.sh`](scripts/run_experiments.sh). By default, it runs the full grid: Lorenz, Rössler, and Lorenz-96 at the timesteps 0.05, 0.08, and 0.1; the fixed-horizon sweep and every adaptive method (LS, VS, LM, LMR, WL, ET); both training regimes (equal budget and 200 epochs); 20 seeds per group.
-
-```bash
-scripts/run_experiments.sh
-```
-
-It uses the environment from [Setup](#setup) (`.venv/bin/python`; set `PYTHON=...` to use another interpreter).
-
-The script runs two phases, which can also be called on their own:
-
-| Phase   | What it does                                                                          | Output                                       |
-|---------|---------------------------------------------------------------------------------------|----------------------------------------------|
-| `train` | trains every model of the selected grid                                               | `experiments/<system>/models/dt_<D>/...`     |
-| `eval`  | cross-validation at T_val = 1..10 and 100-step rollouts (500 for Rössler) for the VPT | `experiments/<system>/evaluation/dt_<D>/...` |
-
-Every option narrows the grid:
-
-```bash
-scripts/run_experiments.sh --systems lorenz --dt 0.08   # One system and timestep
-scripts/run_experiments.sh --methods "fixed lm et"      # Only some methods
-scripts/run_experiments.sh --regimes budget             # Only one regime
-scripts/run_experiments.sh --seeds 5 --jobs 4           # Fewer seeds, fewer parallel jobs
-scripts/run_experiments.sh --dry-run                    # Print the commands, run nothing
-scripts/run_experiments.sh eval                         # Only evaluate existing models
-```
-
-| Option      | Values (default: all)      |
-|-------------|----------------------------|
-| `--systems` | `lorenz rossler lorenz96`  |
-| `--dt`      | `0.05 0.08 0.1`            |
-| `--methods` | `fixed ls vs lm lmr wl et` |
-| `--regimes` | `budget 200`               |
-| `--seeds`   | `20`                       |
-| `--jobs`    | `8` parallel jobs          |
-
-The script is resumable: existing models and evaluation results are skipped. The log of every job is written next to its output.
-
-### Training regimes
-
-- **Equal budget.** The reference is the fixed-horizon sweep T = 1..10 at 20 epochs per horizon (`fixed_20`). LM and ET are trained with `--budget-based --epochs-per-T 20`, which stops training once they have used the rollout steps of that sweep (`lm_budget`, `et_budget`).
-- **200 epochs.** Fixed models T = 1..10 (`fixed_200`) and every adaptive method (`<method>_200`) are trained for 200 epochs.
-
-Each group lives in `experiments/<system>/models/dt_<D>/<group>`, and its evaluation results in `experiments/<system>/evaluation/dt_<D>/<group>`.
-
-ET derives its tolerance from the finite-size Lyapunov exponent (`--tolerance-from-fsle`), which is computed once and cached.
-
-### Figures, tables, and supplementary experiments
-
-[`scripts/thesis/`](scripts/thesis) holds the scripts behind the thesis figures and tables. They read the models and evaluations in `experiments/` and are run as modules from the repository root:
-
-```bash
-.venv/bin/python -m scripts.thesis.make_result_tables --check   # Compare with the thesis, write nothing
-.venv/bin/python -m scripts.thesis.make_thesis_figures          # Write to experiments/thesis_results/
-```
-
-| Thesis output                                                                               | Script                                                                                                                                                                    |
-|---------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| validation curves, method curves, MSE heatmaps, optimal horizons, VPT, fixed-horizon curves | `make_thesis_figures`                                                                                                                                                     |
-| `table_lorenz`, `table_rossler`, `table_rossler_small`, `table_lorenz96`                    | `make_result_tables`                                                                                                                                                      |
-| `table_nrmse`, `table_smape`                                                                | `make_metric_tables`                                                                                                                                                      |
-| `santafe`, `table_santafe`                                                                  | `make_santafe_results`                                                                                                                                                    |
-| `lorenz_lle_heatmap`, `lorenz_lle_histogram`                                                | `plot_lle_figures`                                                                                                                                                        |
-| `lorenz_ftle_horizon_heatmap`                                                               | `plot_ftle_horizons --system lorenz --dt 0.08 --spread 1`                                                                                                                 |
-| `et_horizon`, `forecast_example`, `gamma_sensitivity`                                       | `plot_et_horizon`, `plot_forecast_example`, `plot_gamma_sensitivity`                                                                                                      |
-| `epoch_sweep`                                                                               | `run_epoch_sweep.sh`, then `summarize_epoch_sweep`, `plot_epoch_sweep`                                                                                                    |
-| `table_uncapped`                                                                            | `run_uncapped.sh`, then `analyze_uncapped`, `make_uncapped_table`                                                                                                         |
-| `table_et_tolerance`                                                                        | `run_truncation_sweep.sh`, then `make_et_tolerance_table`                                                                                                                 |
-| horizon schematics, `lorenz_laps`                                                           | `adaptive_horizon.visualization.plot_horizon_schematics`, `adaptive_horizon.visualization.plot_crossings`                                                                 |
-
-### Not covered
-
-- The **Santa Fe laser** is trained with `train-mlp` directly (see [Santa Fe laser benchmark](#santa-fe-laser-benchmark)).
-- The **5×5 Rössler network** is also trained with `train-mlp`, using the arguments of the main grid plus `--small`, for example:
-
-  ```bash
-  uv run train-mlp --system rossler --dt 0.08 --small --budget-based --epochs-per-T 20 --max-T 10 --method lyapunov-mean --output-dir experiments/rossler/small/models/dt_08/lm_budget
-  ```

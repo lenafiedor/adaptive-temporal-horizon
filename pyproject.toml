@@ -18,7 +18,6 @@ cross-validation = "adaptive_horizon.evaluation.cross_validation:main"
 compute-lyapunov = "adaptive_horizon.analysis.compute_lyapunov:main"
 gradient-heatmap = "adaptive_horizon.analysis.compute_gradient_heatmap:main"
 inspect-model = "adaptive_horizon.analysis.inspect_model:main"
-optimal-horizon = "adaptive_horizon.visualization.plot_optimal_horizon:main"
 
 [dependency-groups]
 dev = [
