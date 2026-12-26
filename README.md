@@ -4,6 +4,46 @@ This repository contains the source code for the Master Thesis project "Adaptive
 Specifically, we implement adaptive temporal horizons for training a multi-layer perceptron (MLP) to forecast chaotic dynamical systems (Rössler, Lorenz-63, Lorenz-96) and the measured Santa Fe laser recording.
 
 
+## Requirements
+
+- Python 3.13
+- [uv](https://docs.astral.sh/uv/) package manager
+- Bash 4.3 or newer for `scripts/run_experiments.sh`
+
+
+## Before you begin
+
+### Setup
+
+```bash
+cd adaptive-temporal-horizon
+uv sync --locked
+```
+
+This creates `.venv` with the package versions pinned in `uv.lock`, which are the ones the thesis results were produced with (Python 3.13, PyTorch 2.14, NumPy 2.5), and installs the commands below. From now on, we will use the `uv run` command wrapper to run scripts.
+
+### Linter & Formatter
+
+We use [Ruff package](https://docs.astral.sh/ruff/) for linting and formatting.
+
+Before committing, please make sure to run the following commands:
+
+```bash
+uv run ruff check
+uv run ruff format
+```
+
+A pre-commit hook in `.githooks/` enforces this: it blocks a commit when a staged
+Python file fails `ruff check` or `ruff format --check` (on the staged content), or
+when the unit tests fail. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Bypass it in an emergency with `git commit --no-verify`.
+
+
 ## Reproducing Thesis Results
 
 The models of the main experiments are trained and evaluated by one script, [`scripts/run_experiments.sh`](scripts/run_experiments.sh). By default, it runs the full grid: Lorenz, Rössler, and Lorenz-96 at the timesteps 0.05, 0.08, and 0.1; the fixed-horizon sweep and every adaptive method (LS, VS, LM, LMR, WL, ET); both training regimes (equal budget and 200 epochs); 20 seeds per group.
@@ -83,46 +123,6 @@ ET derives its tolerance from the finite-size Lyapunov exponent (`--tolerance-fr
   ```bash
   uv run train-mlp --system rossler --dt 0.08 --small --budget-based --epochs-per-T 20 --max-T 10 --method lyapunov-mean --output-dir experiments/rossler/small/models/dt_08/lm_budget
   ```
-
-
-## Requirements
-
-- Python 3.13
-- [uv](https://docs.astral.sh/uv/) package manager
-- Bash 4.3 or newer for `scripts/run_experiments.sh`
-
-
-## Before you begin
-
-### Setup
-
-```bash
-cd adaptive-temporal-horizon
-uv sync --locked
-```
-
-This creates `.venv` with the package versions pinned in `uv.lock`, which are the ones the thesis results were produced with (Python 3.13, PyTorch 2.14, NumPy 2.5), and installs the commands below. From now on, we will use the `uv run` command wrapper to run scripts.
-
-### Linter & Formatter
-
-We use [Ruff package](https://docs.astral.sh/ruff/) for linting and formatting.
-
-Before committing, please make sure to run the following commands:
-
-```bash
-uv run ruff check
-uv run ruff format
-```
-
-A pre-commit hook in `.githooks/` enforces this: it blocks a commit when a staged
-Python file fails `ruff check` or `ruff format --check` (on the staged content), or
-when the unit tests fail. Enable it once per clone:
-
-```bash
-git config core.hooksPath .githooks
-```
-
-Bypass it in an emergency with `git commit --no-verify`.
 
 ## Usage
 
