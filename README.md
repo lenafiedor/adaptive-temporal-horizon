@@ -175,32 +175,6 @@ NRMSE and SMAPE weight every forecast starting point equally and are averaged ov
 
 The **valid prediction time** of one forecast is the number of steps before its NRMSE first **exceeds** a threshold $\varepsilon$ (zero if the first prediction fails), as in [Vlachas et al. (2020)](https://doi.org/10.1016/j.neunet.2020.02.016). Several thresholds are evaluated so conclusions can be checked for threshold sensitivity; $\varepsilon = 0.5$ is a common choice.
 
-### Budget Comparison and Aggregate MSE
-
-The `budget-comparison` command plots adaptive MSE and the best fixed-model MSE as a function of the budget run's `max_train_T`.
-It reads the `budget_mse_results_*.json` files directly inside `--results-dir` and writes both a PNG plot and a CSV with the plotted values.
-
-The `aggregate-mse` command plots the MSE of every method with `budget_mse_results_*.json` files below `--results-dir`. All results must have been compared with the same fixed models.
-
-Both commands expect results of the equal-budget regime: `cross-validation` adds the `budget_` prefix when the name of `--model-dir` contains `budget`.
-
-```bash
-uv run budget-comparison --results-dir experiments/santafe-laser/evaluation/budget/lyapunov-mean --scope single 1
-uv run aggregate-mse --results-dir experiments/lorenz/evaluation/dt_08 --scope single 1
-```
-
-**Args:**
-
-| Name            | Description                                      | Values                        | Default value     |
-|-----------------|--------------------------------------------------|-------------------------------|-------------------|
-| `--results-dir` | Directory containing `budget_mse_results_*.json` | str                           | `config.EVAL_DIR` |
-| `--metric`      | Statistic shown (`budget-comparison` only)       | `mean` \| `median`            | `median`          |
-| `--scope`       | Evaluation scope used for plotted MSE values     | `overall` \| `single <T_val>` | `overall`         |
-
-Notes:
-- The default `overall` scope plots aggregate MSE across all validation horizons.
-- `--scope single 1` keeps the same best fixed model selected by the overall comparison but plots its MSE at a single validation horizon.
-
 ### Optimal Horizon by Epoch Budget
 
 Plot the fixed training horizon with the lowest cross-validation MSE for each epoch budget. The command reads the cross-validation JSON files directly inside `--results-dir`, one per epoch budget, so evaluate every budget into the same directory first (`--output-dir` of `cross-validation`):

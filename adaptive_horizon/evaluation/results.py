@@ -66,22 +66,6 @@ def matching_records(records, model_type, eval_scope, train_T=None, seed=None):
     ]
 
 
-def per_seed_mses(
-    records, model_type: str, metric: str, eval_scope: EvalScope, train_T=None
-):
-    values_by_seed = {}
-    for record in matching_records(records, model_type, eval_scope, train_T):
-        if record.get("seed") is None:
-            continue
-        values_by_seed.setdefault(int(record["seed"]), []).append(float(record["mse"]))
-
-    return [
-        aggregate_values(seed_values, metric)
-        for _, seed_values in sorted(values_by_seed.items())
-        if seed_values
-    ]
-
-
 def summary_for_eval_T(summaries, eval_T: int):
     for summary in summaries:
         if int(summary["eval_T"]) == eval_T:

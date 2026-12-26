@@ -22,6 +22,7 @@ VIOLET_RAMP = LinearSegmentedColormap.from_list(
     "violet", ["#ece8fc", VIOLET, "#24145f"]
 )
 RED_RAMP = LinearSegmentedColormap.from_list("red", ["#f8d4d2", RED, "#6e1514"])
+BLUE_RAMP = LinearSegmentedColormap.from_list("blue", ["#e3f1f8", SKY, "#0e4662"])
 HORIZON_RAMP = LinearSegmentedColormap.from_list(
     "horizon", ["#8fd19a", SKY, VIOLET, "#2b1a73"]
 )

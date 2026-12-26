@@ -23,19 +23,18 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
 from matplotlib.cm import ScalarMappable
-from matplotlib.colors import LinearSegmentedColormap, ListedColormap
+from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from adaptive_horizon.visualization.style import (
+    BLUE_RAMP,
     GREEN,
     HORIZON_RAMP,
     INK,
     INK_2,
     METHOD_COLORS,
     MUTED,
-    NEUTRAL,
-    RED,
     TEXT_WIDTH,
     VIOLET,
     apply_rc,
@@ -354,8 +353,7 @@ def method_curves():
 
 
 def _heatmap(rows, name, height):
-    cmap = LinearSegmentedColormap.from_list("neutral_red", [NEUTRAL, RED])
-    colors = ScalarMappable(cmap=cmap)
+    colors = ScalarMappable(cmap=BLUE_RAMP)
     colors.set_norm("log")
     colors.set_clim(1, 4)
     fig = plt.figure(figsize=(TEXT_WIDTH, height))
@@ -385,7 +383,7 @@ def _heatmap(rows, name, height):
                 ]
             )
             ratio = vals / vals.min(axis=0, keepdims=True)
-            ax.imshow(ratio, cmap=cmap, norm="log", vmin=1, vmax=4, aspect="auto")
+            ax.imshow(ratio, cmap=BLUE_RAMP, norm="log", vmin=1, vmax=4, aspect="auto")
             for r in range(len(rows)):
                 for c in range(3):
                     best = ratio[r, c] == 1
@@ -397,7 +395,7 @@ def _heatmap(rows, name, height):
                         ha="center",
                         va="center",
                         fontsize=7.5,
-                        color="white" if ratio[r, c] > 2.5 else INK,
+                        color="white" if ratio[r, c] > 2.2 else INK,
                         fontweight="bold" if best else "normal",
                     )
             ax.set_xticks(range(3), [dt for _, dt in DTS])
